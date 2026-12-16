@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>המגילה האבודה – הרפתקת אזרחות בירושלים</title>
+<meta name="description" content="משחק הרפתקאות בסגנון שנות ה־90 לחזרה על חומר האזרחות לבגרות">
+<style>
+:root{
+  --vga-blue:#0000aa; --vga-blue2:#1c1cc8; --vga-gray:#aaaaaa; --vga-lgray:#d4d4d4; --vga-dgray:#555555;
+  --vga-yellow:#ffff55; --vga-cyan:#55ffff; --vga-green:#55ff55; --vga-red:#ff5555; --vga-white:#ffffff;
+  --ink:#101018;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0b14;color:#fff;font-family:"Segoe UI","Arial Hebrew",Arial,"Noto Sans Hebrew",sans-serif;overscroll-behavior:none}
+body{display:flex;justify-content:center;align-items:flex-start}
+button{font-family:inherit;cursor:pointer}
+#app{display:flex;flex-direction:column;align-items:center;width:100%;max-width:1100px;padding:4px;gap:4px;user-select:none;-webkit-user-select:none}
+/* HUD */
+#hud{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;justify-content:space-between;background:var(--vga-blue);border:3px solid;border-color:#5555ff #000066 #000066 #5555ff;padding:4px 6px;font-weight:700;font-size:14px}
+.chip{background:#000055;border:2px solid #5555ff;padding:2px 7px;white-space:nowrap}
+#score{color:var(--vga-yellow)} #streak{color:#ffaa55}
+#progWrap{flex:1 1 160px;min-width:120px;display:flex;align-items:center;gap:6px}
+#prog{flex:1;height:14px;background:#000033;border:2px solid #5555ff;position:relative;overflow:hidden}
+#progFill{position:absolute;inset:0 auto 0 0;right:0;left:auto;width:0;background:repeating-linear-gradient(90deg,#55ff55 0 6px,#00aa00 6px 8px);transition:width .8s steps(12)}
+#progTxt{font-size:12px;white-space:nowrap}
+.hbtn{background:var(--vga-gray);color:#000;border:3px solid;border-color:#fff #555 #555 #fff;font-weight:800;padding:2px 8px;font-size:15px;min-width:36px;min-height:32px}
+.hbtn:active{border-color:#555 #fff #fff #555}
+#objective{width:100%;background:#000;color:var(--vga-cyan);font-size:14px;padding:3px 8px;border:2px solid #222;min-height:24px}
+/* STAGE */
+#stage{position:relative;line-height:0;background:#000;border:3px solid;border-color:#5555ff #000066 #000066 #5555ff}
+#cv{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#hoverLbl{position:absolute;top:6px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:var(--vga-yellow);font-size:14px;line-height:1.4;padding:1px 8px;pointer-events:none;display:none;font-weight:700;white-space:nowrap}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(85,255,85,.55),rgba(85,255,85,0) 70%)}
+#flash.go{animation:flash .9s ease-out}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+/* verb menu */
+#verbs{position:absolute;display:none;z-index:20;line-height:1.2;background:var(--vga-blue);border:3px solid;border-color:#5555ff #000044 #000044 #5555ff;padding:4px;box-shadow:4px 4px 0 #000}
+#verbs .vt{font-size:13px;color:var(--vga-yellow);text-align:center;font-weight:700;padding:0 2px 4px}
+#verbs .vg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#verbs button{background:var(--vga-gray);border:3px solid;border-color:#fff #555 #555 #fff;font-weight:800;font-size:15px;padding:6px 10px;min-width:92px;color:#000}
+#verbs button:hover{background:var(--vga-yellow)}
+#verbs button.use-item{grid-column:1/3;background:#ffaa55}
+/* DIALOG */
+#dlg{width:100%;background:#000;border:3px solid;border-color:#aaaaaa #555 #555 #aaaaaa;min-height:92px;padding:8px 12px;font-size:17px;line-height:1.5;position:relative;cursor:pointer}
+#dlgWho{color:var(--vga-yellow);font-weight:800;margin-left:6px}
+#dlgTxt{color:#fff}
+#dlgMore{position:absolute;left:10px;bottom:4px;color:var(--vga-cyan);animation:blink 1s steps(2) infinite;display:none}
+#dlgSay{position:absolute;left:8px;top:6px;background:none;border:0;color:var(--vga-cyan);font-size:18px;padding:2px}
+@keyframes blink{50%{opacity:0}}
+/* BAG */
+#bag{width:100%;display:flex;gap:6px;align-items:center;background:#2a1a0a;border:3px solid;border-color:#8a5a2a #3a200a #3a200a #8a5a2a;padding:4px 8px;min-height:54px;flex-wrap:wrap}
+#bag .lbl{font-weight:800;color:#ffcc77;font-size:14px}
+.item{width:44px;height:44px;background:#1a0f05;border:2px solid #8a5a2a;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.item canvas{width:32px;height:32px;image-rendering:pixelated}
+.item.sel{border-color:var(--vga-yellow);box-shadow:0 0 0 2px var(--vga-yellow)}
+.item.new{animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+#selInfo{color:var(--vga-yellow);font-size:13px;font-weight:700}
+/* MODALS */
+.modal{position:fixed;inset:0;background:rgba(0,0,20,.72);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow-y:auto;padding:10px 6px}
+.modal.on{display:flex}
+.win{width:min(760px,100%);background:var(--vga-gray);color:#000;border:4px solid;border-color:#fff #555 #555 #fff;box-shadow:6px 6px 0 #000;margin:6px 0 auto;line-height:1.5}
+.win .bar{background:var(--vga-blue);color:#fff;font-weight:800;padding:4px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.win .bar .sp{flex:1}
+.win .bar .tag{background:#000055;border:2px solid #5555ff;padding:0 6px;font-size:13px}
+.win .bar .x{background:var(--vga-gray);color:#000;border:2px solid;border-color:#fff #555 #555 #fff;font-weight:900;min-width:30px}
+.win .in{padding:10px 12px}
+.task{background:#ffff99;border:2px dashed #aa8800;padding:6px 10px;font-weight:700;margin-bottom:8px}
+.task b{color:#aa0000}
+.who{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:800;color:#000066}
+.who canvas{width:48px;height:48px;image-rendering:pixelated;background:#88aadd;border:2px solid #000066}
+.qtext{font-size:18px;font-weight:700;margin:4px 0 10px}
+.passage{background:#fffbe8;border:2px solid #8a6a2a;padding:8px 10px;margin:6px 0 10px;font-size:16px;box-shadow:3px 3px 0 #8a6a2a}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:right;background:#e8e8e8;border:3px solid;border-color:#fff #666 #666 #fff;padding:9px 12px;font-size:16px;font-weight:600;color:#000;display:flex;gap:10px;align-items:center}
+.opt:hover{background:#ffffcc}
+.opt .k{background:var(--vga-blue);color:#fff;min-width:26px;text-align:center;font-weight:800}
+.opt.bad{background:#ffbbbb;text-decoration:line-through;opacity:.75;pointer-events:none}
+.opt.good{background:#aaffaa;border-color:#00aa00}
+.opt.chk{background:#cce0ff}
+.opt .box{width:20px;height:20px;border:3px solid #000066;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1}
+.ord{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid;border-color:#fff #666 #666 #fff;padding:6px 8px;font-weight:700;font-size:16px}
+.ord .n{background:#000066;color:#fff;min-width:26px;text-align:center}
+.ord .t{flex:1}
+.ord button{background:var(--vga-gray);border:3px solid;border-color:#fff #555 #555 #fff;font-weight:900;min-width:40px;min-height:36px;font-size:16px}
+.ord.ok{background:#bbffbb}
+.ord.moved{animation:pop .3s}
+.fill{font-size:17px;line-height:2.3;background:#fff;border:2px solid #666;padding:8px 10px}
+.slot{display:inline-block;min-width:84px;border-bottom:3px solid #000066;background:#dde6ff;text-align:center;padding:0 6px;margin:0 2px;font-weight:800;cursor:pointer;line-height:1.6}
+.slot.cur{background:#ffff99;outline:2px dashed #aa8800}
+.slot.ok{background:#aaffaa} .slot.no{background:#ffbbbb}
+.bank{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.word{background:#ffcc77;border:3px solid;border-color:#ffe6bb #8a5a2a #8a5a2a #ffe6bb;font-weight:800;padding:6px 12px;font-size:16px;color:#000}
+.word.used{opacity:.25;pointer-events:none}
+.sortc{display:flex;align-items:center;gap:6px;background:#fff;border:3px solid;border-color:#fff #666 #666 #fff;padding:6px 8px;font-weight:700;flex-wrap:wrap}
+.sortc .t{flex:1 1 180px}
+.sortc button{border:3px solid;border-color:#fff #555 #555 #fff;background:#ddd;font-weight:800;padding:5px 10px;font-size:15px;min-height:36px}
+.sortc button.on.k{background:#5577ff;color:#fff}
+.sortc button.on.g{background:#ff9944;color:#000}
+.sortc.no{background:#ffdddd} .sortc.ok{background:#ddffdd}
+textarea{width:100%;min-height:130px;font-family:inherit;font-size:16px;padding:8px;border:3px solid #000066;background:#fff;direction:rtl;resize:vertical;user-select:text;-webkit-user-select:text}
+.rubric{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.rubric div{background:#fff;border:2px solid #999;padding:3px 8px;font-weight:700}
+.rubric .y{background:#ccffcc;border-color:#00aa00} .rubric .n{background:#ffe0e0;border-color:#cc0000}
+.fb{margin-top:10px;padding:8px 10px;border:3px solid;display:none;font-weight:700;font-size:16px}
+.fb.on{display:block}
+.fb.bad{background:#ffe4e4;border-color:#cc0000;animation:shake .4s}
+.fb.good{background:#ddffdd;border-color:#00aa00}
+.fb.hint{background:#fff6cc;border-color:#cc9900}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btn{background:var(--vga-gray);border:3px solid;border-color:#fff #555 #555 #fff;font-weight:800;padding:7px 14px;font-size:16px;color:#000;min-height:40px}
+.btn:active{border-color:#555 #fff #fff #555}
+.btn.pri{background:#55ff55}
+.btn.hint{background:#ffff77}
+.btn.big{font-size:20px;padding:10px 22px}
+.btn:disabled{opacity:.45}
+.explain{background:#eef6ff;border:2px solid #000066;padding:8px 10px;margin-top:8px}
+.explain h4{margin:0 0 4px;color:#000066}
+.pts{font-size:22px;font-weight:900;color:#006600}
+.stars{color:#cc8800;font-size:22px;letter-spacing:2px}
+/* title */
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;line-height:1.3;text-align:center;padding:8px}
+#title h1{margin:0;font-size:clamp(22px,5.2vw,52px);color:var(--vga-yellow);text-shadow:3px 3px 0 #aa0000,6px 6px 0 #000;letter-spacing:1px;animation:titleIn 1.6s steps(16) both}
+#title h2{margin:0;font-size:clamp(13px,2.4vw,22px);color:var(--vga-cyan);text-shadow:2px 2px 0 #000;animation:titleIn 1.6s .6s steps(12) both}
+#title .tb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;animation:titleIn .8s 1.3s both}
+#title .credit{font-size:clamp(11px,1.8vw,15px);color:#fff;text-shadow:1px 1px 0 #000;animation:titleIn .8s 1.6s both}
+#title .priv{font-size:clamp(10px,1.5vw,13px);color:#ccc;text-shadow:1px 1px 0 #000;max-width:560px}
+@keyframes titleIn{0%{opacity:0;transform:translateY(-30px) scale(.8)}100%{opacity:1;transform:none}}
+/* toast */
+#toasts{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:var(--vga-blue);border:3px solid var(--vga-yellow);color:#fff;font-weight:800;padding:6px 14px;box-shadow:4px 4px 0 #000;animation:toast 3.6s forwards;display:flex;gap:8px;align-items:center}
+.toast .i{font-size:24px}
+@keyframes toast{0%{transform:translateY(-40px);opacity:0}10%{transform:none;opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+#floatPts{position:fixed;z-index:90;font-size:34px;font-weight:900;color:var(--vga-yellow);text-shadow:3px 3px 0 #000;pointer-events:none;display:none}
+#floatPts.go{display:block;animation:floatUp 1.4s ease-out forwards}
+@keyframes floatUp{0%{transform:translate(-50%,0) scale(.5);opacity:0}20%{transform:translate(-50%,-10px) scale(1.2);opacity:1}100%{transform:translate(-50%,-90px) scale(1);opacity:0}}
+.achList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ach{background:#fff;border:2px solid #999;padding:6px 8px;display:flex;gap:8px;align-items:center}
+.ach .i{font-size:26px}
+.ach.lock{opacity:.45;filter:grayscale(1)}
+.ach small{display:block;font-weight:400}
+table.sum{width:100%;border-collapse:collapse;background:#fff;font-size:15px}
+table.sum td,table.sum th{border:1px solid #999;padding:3px 6px;text-align:right}
+table.sum th{background:#000066;color:#fff}
+.rank{font-size:26px;font-weight:900;color:#aa0000;text-align:center;margin:6px 0}
+label.f{display:block;font-weight:800;margin:8px 0 3px}
+input[type=password],input[type=text],select{width:100%;font-size:16px;padding:6px;border:3px solid #000066;font-family:inherit;direction:ltr;user-select:text;-webkit-user-select:text}
+select{direction:rtl}
+.note{font-size:13px;background:#fff;border:1px solid #888;padding:6px 8px;margin-top:6px}
+@media (max-width:600px){
+  #hud{font-size:12px} .hbtn{font-size:13px;padding:1px 5px;min-height:30px}
+  #dlg{font-size:15px;min-height:84px}
+  .qtext{font-size:16px} .opt{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <span class="chip" id="score">🏆 0</span>
+    <span class="chip" id="streak" title="רצף הצלחות">🔥 0</span>
+    <div id="progWrap"><div id="prog"><div id="progFill"></div></div><span id="progTxt">0/12</span></div>
+    <span id="stampsHud" class="chip" title="חותמות">🔵⚪⚪⚪</span>
+    <button class="hbtn" id="bHint" title="ספר הרמזים – מה עושים עכשיו?">💡</button>
+    <button class="hbtn" id="bAch" title="הישגים">🏅</button>
+    <button class="hbtn" id="bMute" title="מוזיקה וצלילים">🎵</button>
+    <button class="hbtn" id="bVoice" title="קריינות">🗣</button>
+    <button class="hbtn" id="bSet" title="הגדרות קריינות">⚙</button>
+  </div>
+  <div id="objective">🎯 משימה: —</div>
+  <div id="stage">
+    <canvas id="cv" width="320" height="200"></canvas>
+    <div id="hoverLbl"></div>
+    <div id="verbs"></div>
+    <div id="flash"></div>
+    <div id="fade"></div>
+    <div id="title">
+      <h1>המגילה האבודה</h1>
+      <h2>הרפתקת אזרחות בירושלים · כיתה י״ב</h2>
+      <div class="tb">
+        <button class="btn pri big" id="bNew">▶ משחק חדש</button>
+        <button class="btn big" id="bCont" style="display:none">⏩ המשך</button>
+        <button class="btn" id="bSet2">🗣 הגדרות קריינות</button>
+      </div>
+      <div class="credit">נוצר על ידי אורן בכר</div>
+      <div class="priv">המשחק לא אוסף שום מידע. הניקוד וההתקדמות נשמרים רק בדפדפן שלכם.</div>
+    </div>
+  </div>
+  <div id="dlg"><button id="dlgSay" title="השמע שוב">🔊</button><span id="dlgWho"></span><span id="dlgTxt"></span><span id="dlgMore">▼ לחצו להמשך</span></div>
+  <div id="bag"><span class="lbl">🎒 התיק:</span><span id="items" style="display:flex;gap:6px;flex-wrap:wrap"></span><span id="selInfo"></span></div>
+</div>
+
+<!-- puzzle modal -->
+<div class="modal" id="pz"><div class="win">
+  <div class="bar"><span id="pzNum"></span><span class="tag" id="pzType"></span><span class="sp"></span><span id="pzStars" class="tag"></span><button class="x" id="pzClose" title="סגירה – אפשר לחזור לחידה אחר כך">✕</button></div>
+  <div class="in">
+    <div class="who"><canvas id="pzFace" width="16" height="16"></canvas><span id="pzWho"></span></div>
+    <div class="task">🎯 <b>מה צריך לעשות:</b> <span id="pzTask"></span></div>
+    <div id="pzPassage" class="passage" style="display:none"></div>
+    <div class="qtext" id="pzQ"></div>
+    <div id="pzBody"></div>
+    <div class="fb" id="pzFb"></div>
+    <div class="btns" id="pzBtns">
+      <button class="btn pri" id="pzCheck">✔ בדיקה</button>
+      <button class="btn hint" id="pzHint">💡 רמז</button>
+      <button class="btn" id="pzSay">🔊 השמע שוב</button>
+      <button class="btn" id="pzModel" style="display:none">📜 הצג תשובה לדוגמה</button>
+    </div>
+    <div id="pzDone" style="display:none"></div>
+  </div>
+</div></div>
+
+<!-- generic modal -->
+<div class="modal" id="gm"><div class="win">
+  <div class="bar"><span id="gmTitle"></span><span class="sp"></span><button class="x" id="gmClose">✕</button></div>
+  <div class="in" id="gmBody"></div>
+</div></div>
+
+<div id="toasts"></div>
+<div id="floatPts"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   כלים כלליים
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+const W = 320, H = 200;
+const store = (() => { try { const k = '__t'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); return window.localStorage; } catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; } })();
+const LS_SAVE = 'jq-save-v1', LS_KEY = 'jq-gemini-key', LS_VOICE = 'jq-gemini-voice', LS_MUTE = 'jq-mute', LS_NARR = 'jq-narr';
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function px(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function dith(c, x, y, w, h, c1, c2) {
+  px(c, x, y, w, h, c1); c.fillStyle = c2;
+  for (let j = 0; j < h; j++) for (let i = (j & 1); i < w; i += 2) c.fillRect(x + i, y + j, 1, 1);
+}
+function sky(c, cols, y0, bh) {
+  let y = y0;
+  cols.forEach((col, k) => {
+    px(c, 0, y, W, bh, col);
+    if (k < cols.length - 1) dith(c, 0, y + bh - 2, W, 3, col, cols[k + 1]);
+    y += bh;
+  });
+}
+function clip(c, x, y, w, h, fn) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); }
+function stones(c, x, y, w, h, base, hi, lo, bh = 6, bw = 12) {
+  clip(c, x, y, w, h, () => {
+    px(c, x, y, w, h, base);
+    for (let r = 0; r * bh < h; r++) {
+      const yy = y + r * bh, off = (r & 1) ? bw / 2 : 0;
+      px(c, x, yy, w, 1, lo);
+      for (let cx = x - off; cx < x + w; cx += bw) { px(c, cx, yy, 1, bh, lo); px(c, cx + 1, yy + 1, bw - 2, 1, hi); }
+    }
+  });
+}
+function disc(c, cx, cy, r, col) { c.fillStyle = col; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); c.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
+function line(c, x0, y0, x1, y1, col, t = 1) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
+  for (let i = 0; i <= n; i++) px(c, x0 + (x1 - x0) * i / (n || 1), y0 + (y1 - y0) * i / (n || 1), t, t, col);
+}
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
+function star6(c, cx, cy, r, col) { // מגן דוד פיקסלי
+  for (let k = 0; k < 2; k++) {
+    const pts = [0, 1, 2].map(i => { const a = -Math.PI / 2 + k * Math.PI + i * 2 * Math.PI / 3; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    for (let i = 0; i < 3; i++) line(c, pts[i][0], pts[i][1], pts[(i + 1) % 3][0], pts[(i + 1) % 3][1], col);
+  }
+}
+function israelFlag(c, x, y, w, h) {
+  px(c, x, y, w, h, '#f4f4f4'); px(c, x, y + 2, w, 2, '#1f4fc8'); px(c, x, y + h - 4, w, 2, '#1f4fc8');
+  star6(c, x + w / 2, y + h / 2, Math.min(4, h / 4), '#1f4fc8');
+}
+
+/* =====================================================================
+   דמויות – ציור בקוד
+   ===================================================================== */
+const SKIN = ['#f0c8a0', '#d9a77a', '#b07a50', '#8a5a3a'];
+function person(c, x, y, o, t, walking, dir, blink) {
+  const R = (dx, dy, w, h, col) => { if (!col) return; const X = dir > 0 ? x + dx : x - dx - w; c.fillStyle = col; c.fillRect(Math.round(X), Math.round(y + dy), w, h); };
+  const f = walking ? Math.floor(t * 9) % 4 : 0;
+  const yb = walking ? -(f % 2) : (o.idleBob ? -(Math.floor(t * 1.5) % 2) : 0);
+  const sw = walking ? [1, 0, -1, 0][f] : 0;
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(Math.round(x - 7), Math.round(y - 1), 14, 2);
+  const skin = o.skin || SKIN[0], hair = o.hair || '#4a2a10';
+  // רגליים
+  if (o.sit) {
+    R(-3, -12, 9, 3, o.pants); R(4, -10, 3, 9, o.pants); R(4, -1, 4, 1, o.shoes || '#222');
+  } else if (!o.robe) {
+    const a = walking ? [[-4, 1], [-2, -1], [-4, 1], [-2, -1]][f] : [-3, 0];
+    R(a[0], -10, 3, 9, o.pants); R(a[1] + 1, -10, 3, 9, o.pantsFront || o.pants);
+    R(a[0] - (walking && f % 2 === 0 ? 1 : 0), -1, 4, 1, o.shoes || '#222'); R(a[1] + 1 + (walking && f % 2 === 0 ? 1 : 0), -1, 4, 1, o.shoes || '#222');
+  }
+  if (o.pack) { R(-7, -20 + yb, 3, 9, o.pack); R(-7, -20 + yb, 3, 1, '#ffcc88'); }
+  // גוף
+  if (o.robe) { R(-5, -20 + yb, 10, 19 - yb, o.robe); R(-4, -1, 3, 1, '#111'); R(1, -1, 3, 1, '#111'); }
+  else R(-4, -20 + yb, 8, 10, o.shirt);
+  if (o.jacket) { R(-4, -20 + yb, 2, 10, o.jacket); R(2, -20 + yb, 2, 10, o.jacket); }
+  if (o.collar) R(-2, -20 + yb, 5, 2, o.collar);
+  if (o.tie) R(1, -19 + yb, 1, 6, o.tie);
+  if (o.badge) R(1, -17 + yb, 2, 2, o.badge);
+  // ידיים
+  const sl = o.sleeve || o.robe || o.shirt;
+  if (o.sit) { R(-5, -19 + yb, 2, 7, sl); R(3, -19 + yb, 2, 6, sl); R(4, -13 + yb, 3, 2, skin); }
+  else {
+    R(-5, -19 + yb + sw, 2, 8, sl); R(-5, -11 + yb + sw, 2, 2, skin);
+    if (o.holdUp) { R(3, -25 + yb, 2, 7, sl); R(3, -27 + yb, 2, 2, skin); }
+    else { R(3, -19 + yb - sw, 2, 8, sl); R(3, -11 + yb - sw, 2, 2, skin); }
+    if (o.prop) o.prop(R, yb, sw);
+  }
+  // ראש
+  R(-3, -28 + yb, 7, 8, skin);
+  R(-3, -29 + yb, 7, 2, hair); R(-4, -28 + yb, 2, o.longHair ? 9 : 4, hair);
+  if (o.bald) { R(-3, -29 + yb, 7, 1, skin); R(-4, -27 + yb, 1, 3, hair); }
+  if (!blink) R(2, -25 + yb, 1, 1, '#151515');
+  R(4, -24 + yb, 1, 1, o.nose || '#c08060');
+  R(2, -22 + yb, 2, 1, '#7a2a2a');
+  if (o.beard) { R(0, -23 + yb, 5, 3, o.beard); R(2, -22 + yb, 2, 1, '#5a1a1a'); }
+  if (o.glasses) { R(1, -26 + yb, 4, 1, '#222'); R(1, -25 + yb, 1, 1, '#222'); R(4, -25 + yb, 1, 1, '#222'); }
+  if (o.hat) { R(-4, -31 + yb, 8, 3, o.hat); R(3, -29 + yb, 3, 1, o.hatBrim || o.hat); }
+  if (o.beret) { R(-4, -31 + yb, 8, 2, o.beret); R(-5, -30 + yb, 2, 2, o.beret); }
+  if (o.kippa) R(-2, -30 + yb, 4, 1, o.kippa);
+}
+function pigeon(c, x, y, t) {
+  const b = Math.floor(t * 3) % 6 === 0 ? 1 : 0;
+  px(c, x - 3, y - 4, 7, 4, '#8a8aa0'); px(c, x - 4, y - 3, 2, 2, '#6a6a80');
+  px(c, x + 2, y - 7 + b, 3, 3, '#7a7a90'); px(c, x + 4, y - 6 + b, 1, 1, '#000'); px(c, x + 5, y - 5 + b, 2, 1, '#e0a040');
+  px(c, x + 1, y - 4, 2, 1, '#55aa88'); px(c, x - 1, y, 1, 1, '#e07040'); px(c, x + 1, y, 1, 1, '#e07040');
+}
+
+/* =====================================================================
+   סמלי חפצים (16x16)
+   ===================================================================== */
+const ITEMS = {
+  hintbook: { name: 'ספר הרמזים', desc: 'ספר עבה בכריכה ירוקה. כתוב עליו: ״לא בטוחים מה עושים? פתחו אותי״. לחצו על 💡 למעלה.', draw: c => { px(c, 3, 2, 10, 12, '#227722'); px(c, 4, 3, 8, 10, '#33aa33'); px(c, 12, 3, 1, 11, '#eee'); px(c, 7, 5, 3, 1, '#ff5'); px(c, 9, 6, 1, 2, '#ff5'); px(c, 8, 8, 1, 1, '#ff5'); px(c, 8, 10, 1, 1, '#ff5'); } },
+  map: { name: 'מפת ירושלים', desc: 'מפה מקומטת: רחבת המנורה ← הכנסת ← קריית הממשלה ← בית המשפט העליון ← ארכיון המדינה. מישהו צייר עליה לב ליד הבורקס של המזנון.', draw: c => { px(c, 2, 3, 12, 10, '#e8d8a8'); px(c, 2, 3, 12, 1, '#c8b888'); line(c, 4, 10, 8, 6, '#cc3333'); line(c, 8, 6, 12, 8, '#cc3333'); px(c, 5, 5, 2, 2, '#3377cc'); px(c, 11, 10, 2, 2, '#33aa33'); } },
+  tag: { name: 'תג מבקר', desc: 'תג מבקר בכנסת. בתמונה אתם נראים כאילו התעוררתם הרגע. כמו כל תמונה רשמית.', draw: c => { px(c, 3, 2, 10, 13, '#2255cc'); px(c, 4, 6, 8, 8, '#fff'); px(c, 6, 7, 4, 4, '#f0c8a0'); px(c, 6, 7, 4, 1, '#4a2a10'); px(c, 5, 12, 6, 1, '#333'); px(c, 7, 1, 2, 3, '#aaa'); } },
+  coffee: { name: 'כוס קפה מהמזנון', desc: 'קפה שחור מהמזנון של הכנסת. חזק מספיק כדי להעיר מליאה שלמה בדיון לילי.', draw: c => { px(c, 4, 6, 8, 8, '#fff'); px(c, 5, 7, 6, 2, '#5a2a10'); px(c, 12, 8, 2, 3, '#fff'); px(c, 3, 14, 10, 1, '#ccc'); px(c, 6, 2, 1, 3, '#aaa'); px(c, 9, 1, 1, 3, '#aaa'); } },
+  stampK: { name: 'חותמת הכנסת', desc: 'חותמת כחולה עם המנורה. החותמת הראשונה מתוך שלוש.', draw: c => stampIcon(c, '#2255cc') },
+  stampG: { name: 'חותמת הממשלה', desc: 'חותמת כתומה של מזכירות הממשלה. מריחה קלה של קפה בפינה.', draw: c => stampIcon(c, '#ee7711') },
+  stampC: { name: 'חותמת בית המשפט העליון', desc: 'חותמת סגולה עם מאזני צדק. כבדה, אבל מאוזנת.', draw: c => stampIcon(c, '#8833aa') },
+  glasses: { name: 'משקפי קריאה', desc: 'משקפיים עבים כמו תחתית של בקבוק. כתוב בפנים: ״אם נמצא – להחזיר לד״ר גנזך, ארכיון המדינה״.', draw: c => { px(c, 1, 7, 6, 5, '#333'); px(c, 2, 8, 4, 3, '#aaddff'); px(c, 9, 7, 6, 5, '#333'); px(c, 10, 8, 4, 3, '#aaddff'); px(c, 7, 8, 2, 1, '#333'); px(c, 0, 7, 1, 2, '#333'); px(c, 15, 7, 1, 2, '#333'); } },
+  scroll: { name: 'מגילת העצמאות', desc: 'המסמך שבו הוכרז על הקמת מדינת ישראל, 14 במאי 1948. בבקשה לא לשפוך עליה קפה.', draw: c => { px(c, 3, 3, 10, 10, '#f0e0b0'); px(c, 2, 2, 12, 2, '#c8a060'); px(c, 2, 12, 12, 2, '#c8a060'); for (let i = 0; i < 4; i++) px(c, 5, 5 + i * 2, 6, 1, '#776644'); } }
+};
+function stampIcon(c, col) { px(c, 6, 1, 4, 6, '#8a5a2a'); px(c, 5, 1, 6, 2, '#aa7a4a'); px(c, 3, 7, 10, 3, '#333'); disc(c, 8, 12, 3, col); px(c, 3, 10, 10, 1, col); }
+
+/* =====================================================================
+   מוזיקה וצלילים – צלילי שבב בקוד
+   ===================================================================== */
+let AC = null, master, musicBus, sfxBus, muted = store.getItem(LS_MUTE) === '1';
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = muted ? 0 : 1; master.connect(AC.destination);
+  musicBus = AC.createGain(); musicBus.gain.value = .16; musicBus.connect(master);
+  sfxBus = AC.createGain(); sfxBus.gain.value = .5; sfxBus.connect(master);
+  seq.timer = setInterval(schedule, 25);
+}
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(f, t, d, type, v, dest, f2) {
+  const o = AC.createOscillator(), gg = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  gg.gain.setValueAtTime(v, t); gg.gain.exponentialRampToValueAtTime(.0008, t + d);
+  o.connect(gg).connect(dest || sfxBus); o.start(t); o.stop(t + d + .03);
+}
+let noiseBuf = null;
+function hat(t, v = .05) {
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate * .05, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), gg = AC.createGain(), hp = AC.createBiquadFilter();
+  hp.type = 'highpass'; hp.frequency.value = 6000; s.buffer = noiseBuf;
+  gg.gain.setValueAtTime(v, t); gg.gain.exponentialRampToValueAtTime(.001, t + .04);
+  s.connect(hp).connect(gg).connect(musicBus); s.start(t);
+}
+/* מנגינות במודוס חיג׳אז (פריגי דומיננטי) – ״ירושלמי״ */
+const TUNES = {
+  title: { bpm: 92, tr: 0,
+    lead: [62, 0, 63, 66, 67, 0, 69, 0, 70, 69, 67, 66, 67, 0, 0, 0, 69, 0, 70, 72, 74, 0, 72, 70, 69, 67, 66, 63, 62, 0, 0, 0],
+    bass: [38, 0, 0, 0, 45, 0, 0, 0, 39, 0, 0, 0, 43, 0, 0, 0, 41, 0, 0, 0, 36, 0, 0, 0, 39, 0, 0, 0, 38, 0, 45, 0], hat: 4 },
+  explore: { bpm: 118, tr: 0,
+    lead: [74, 0, 78, 79, 81, 0, 79, 78, 75, 0, 78, 0, 74, 0, 0, 0, 69, 0, 74, 75, 78, 79, 78, 75, 74, 0, 72, 0, 74, 0, 0, 0,
+           81, 0, 82, 81, 79, 0, 78, 79, 81, 0, 78, 75, 74, 0, 0, 0, 72, 74, 75, 74, 72, 0, 70, 72, 74, 0, 0, 0, 0, 0, 0, 0],
+    bass: [50, 0, 57, 0, 50, 0, 57, 0, 51, 0, 58, 0, 51, 0, 58, 0, 48, 0, 55, 0, 48, 0, 55, 0, 50, 0, 57, 0, 50, 0, 45, 0], hat: 2 },
+  finale: { bpm: 132, tr: 0,
+    lead: [74, 0, 78, 0, 81, 0, 86, 0, 85, 0, 81, 0, 83, 0, 85, 86, 0, 0, 81, 0, 78, 81, 83, 0, 81, 0, 78, 0, 74, 0, 0, 0],
+    bass: [50, 0, 57, 0, 50, 0, 57, 0, 45, 0, 52, 0, 45, 0, 52, 0, 47, 0, 54, 0, 43, 0, 50, 0, 45, 0, 52, 0, 50, 0, 50, 0], hat: 2 }
+};
+const seq = { tune: null, step: 0, next: 0, timer: null, tr: 0 };
+function playTune(name, tr = 0) {
+  if (seq.tune === TUNES[name] && seq.tr === tr) return;
+  seq.tune = TUNES[name]; seq.tr = tr; seq.step = 0; if (AC) seq.next = AC.currentTime + .08;
+}
+function schedule() {
+  const T = seq.tune; if (!T || !AC) return;
+  const dt = 60 / T.bpm / 2;
+  if (seq.next < AC.currentTime) seq.next = AC.currentTime + .05;
+  while (seq.next < AC.currentTime + .15) {
+    const i = seq.step % T.lead.length, m = T.lead[i], b = T.bass[i % T.bass.length];
+    if (m) { tone(mf(m + seq.tr), seq.next, dt * 1.7, 'square', .10, musicBus); tone(mf(m + seq.tr) * 1.005, seq.next, dt * 1.2, 'square', .03, musicBus); }
+    if (b) tone(mf(b + seq.tr), seq.next, dt * 1.9, 'triangle', .30, musicBus);
+    if (i % T.hat === 0) hat(seq.next);
+    seq.step++; seq.next += dt;
+  }
+}
+const SFX = {
+  blip() { if (!AC) return; tone(880, AC.currentTime, .06, 'square', .12); },
+  pick() { if (!AC) return; const t = AC.currentTime; [660, 880, 1320].forEach((f, i) => tone(f, t + i * .06, .12, 'square', .14)); },
+  good() { if (!AC) return; const t = AC.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .07, .22, 'square', .14)); tone(262, t, .5, 'triangle', .25); },
+  bad() { if (!AC) return; const t = AC.currentTime; tone(220, t, .18, 'sawtooth', .16, null, 150); tone(160, t + .17, .3, 'sawtooth', .16, null, 90); },
+  hint() { if (!AC) return; const t = AC.currentTime; tone(988, t, .15, 'triangle', .2); tone(1319, t + .1, .25, 'triangle', .18); },
+  ach() { if (!AC) return; const t = AC.currentTime; [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, t + i * .06, .3, 'square', .1)); },
+  door() { if (!AC) return; const t = AC.currentTime; tone(110, t, .35, 'square', .15, null, 70); hat(t, .2); },
+  fanfare() { if (!AC) return; const t = AC.currentTime; [[523, 0], [659, .16], [784, .32], [1047, .5], [784, .74], [1047, .9], [1319, 1.1]].forEach(([f, d]) => { tone(f, t + d, .5, 'square', .12); tone(f / 2, t + d, .5, 'triangle', .2); }); },
+  boom() { if (!AC) return; const t = AC.currentTime; tone(90 + Math.random() * 60, t, .5, 'sawtooth', .14, null, 40); hat(t, .25); }
+};
+function setMuted(m) {
+  muted = m; store.setItem(LS_MUTE, m ? '1' : '0');
+  $('#bMute').textContent = m ? '🔇' : '🎵';
+  if (master) master.gain.setTargetAtTime(m ? 0 : 1, AC.currentTime, .05);
+}
+
+/* =====================================================================
+   קריינות – Gemini TTS, ובלי מפתח: הקול המובנה של הדפדפן
+   ===================================================================== */
+const TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-pro-preview-tts'];
+const ttsCache = new Map();
+let ttsModel = null, ttsCooldown = 0, curSrc = null, lastLine = '', narrTok = 0;
+let narrOn = store.getItem(LS_NARR) !== '0';
+const STYLE = 'Read aloud in fluent native Israeli Hebrew, as a warm, playful narrator of a classic adventure game, at a clear relaxed pace: ';
+async function geminiAudio(text) {
+  const key = store.getItem(LS_KEY);
+  if (!key) throw new Error('nokey');
+  if (Date.now() < ttsCooldown) throw new Error('cooldown');
+  const voice = store.getItem(LS_VOICE) || 'Kore';
+  const ck = voice + '|' + text;
+  if (ttsCache.has(ck)) return ttsCache.get(ck);
+  const p = (async () => {
+    const models = ttsModel ? [ttsModel] : TTS_MODELS;
+    let lastErr = null;
+    for (const m of models) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: STYLE + text }] }],
+          generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } })
+      });
+      if (r.status === 404 || (r.status === 400 && !ttsModel)) { lastErr = new Error('model ' + r.status); continue; }
+      if (r.status === 429) { ttsCooldown = Date.now() + 60000; throw new Error('429'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const part = j && j.candidates && j.candidates[0] && j.candidates[0].content && (j.candidates[0].content.parts || []).find(q => q.inlineData);
+      if (!part) { lastErr = new Error('no audio'); continue; }
+      ttsModel = m;
+      const rate = +(((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
+      const bin = atob(part.inlineData.data), n = bin.length >> 1;
+      initAudio();
+      const buf = AC.createBuffer(1, n, rate), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+      return buf;
+    }
+    throw lastErr || new Error('tts failed');
+  })();
+  ttsCache.set(ck, p); p.catch(() => ttsCache.delete(ck));
+  return p;
+}
+let heVoice = null;
+function pickVoice() { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; heVoice = vs.find(v => /^(he|iw)/i.test(v.lang) && /natural|online|neural/i.test(v.name)) || vs.find(v => /^(he|iw)/i.test(v.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function stopNarration() {
+  narrTok++;
+  if (curSrc) { try { curSrc.stop(); } catch (e) {} curSrc = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  duck(false);
+}
+function duck(on) { if (musicBus && AC) musicBus.gain.setTargetAtTime(on ? .05 : .16, AC.currentTime, .2); }
+const cleanTxt = s => String(s).replace(/<[^>]+>/g, '').replace(/[*_#]/g, '').replace(/\s+/g, ' ').trim();
+async function narrate(text, remember = true) {
+  text = cleanTxt(text);
+  if (remember) lastLine = text;
+  stopNarration();
+  if (!narrOn || !text) return;
+  const tok = narrTok;
+  try {
+    const buf = await geminiAudio(text);
+    if (tok !== narrTok) return;
+    const s = AC.createBufferSource(); s.buffer = buf;
+    const gg = AC.createGain(); gg.gain.value = 1.1; s.connect(gg).connect(AC.destination);
+    s.onended = () => { if (curSrc === s) { curSrc = null; duck(false); } };
+    curSrc = s; s.start(); duck(true); return;
+  } catch (e) { /* נופלים לקול הדפדפן */ }
+  if (tok !== narrTok || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'he-IL'; if (heVoice) u.voice = heVoice; u.rate = 1; u.pitch = 1;
+  u.onstart = () => duck(true); u.onend = () => duck(false);
+  speechSynthesis.speak(u);
+}
+function setNarr(on) { narrOn = on; store.setItem(LS_NARR, on ? '1' : '0'); $('#bVoice').textContent = on ? '🗣' : '🤐'; if (!on) stopNarration(); }
+
+/* =====================================================================
+   מצב המשחק ושמירה (רק בדפדפן)
+   ===================================================================== */
+const PZ_ORDER = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12'];
+function freshState() {
+  return { scene: 0, x: 292, y: 178, solved: {}, inv: ['hintbook'], flags: {}, score: 0, streak: 0, best: 0, ach: [], looked: [], hintsUsed: 0, wrongs: 0, pigeon: 0, t0: Date.now(), done: false };
+}
+let ST = freshState();
+function save() { try { store.setItem(LS_SAVE, JSON.stringify(ST)); } catch (e) {} }
+function load() { try { const s = JSON.parse(store.getItem(LS_SAVE)); if (s && s.solved) return s; } catch (e) {} return null; }
+const has = it => ST.inv.includes(it);
+const solved = id => !!ST.solved[id];
+function addItem(it, silent) {
+  if (has(it)) return; ST.inv.push(it); renderBag(it);
+  if (!silent) { SFX.pick(); toast('🎒', 'נוסף לתיק: ' + ITEMS[it].name); }
+  checkAch(); save();
+}
+function removeItem(it) { ST.inv = ST.inv.filter(x => x !== it); if (selItem === it) selItem = null; renderBag(); save(); }
+
+/* =====================================================================
+   השאלות – 12 חידות, מקל לקשה
+   ===================================================================== */
+const Q = {
+  q1: { n: 1, type: 'mc', label: 'שאלת בחירה', who: 'השומר ששון', face: 'guard',
+    task: 'בחרו את סוג ההצדקה להקמת המדינה שבא לידי ביטוי במשפט.',
+    q: 'במגילת העצמאות כתוב: ״זוהי זכותו הטבעית של העם היהודי להיות ככל עם ועם עומד ברשות עצמו במדינתו הריבונית״. איזו הצדקה להקמת המדינה באה לידי ביטוי במשפט?',
+    voice: 'איזו הצדקה להקמת המדינה באה לידי ביטוי במשפט מהכרזת העצמאות? בחרו תשובה אחת.',
+    opts: [
+      { t: 'הצדקה היסטורית', fb: 'היסטורית? אז איפה התנ״ך, הגלות והשואה? המשפט לא מספר את סיפור העבר – הוא מדבר על זכות שיש לכל עם.' },
+      { t: 'הצדקה טבעית־אוניברסלית', ok: true },
+      { t: 'הצדקה מוסדית־בין־לאומית', fb: 'לא ראיתי פה את האו״ם, את הצהרת בלפור או את כתב המנדט. ולמה כתוב ״ככל עם ועם״?' },
+      { t: 'כל התשובות נכונות', fb: 'יפה שניסיתם לקחת את כל הקופה, אבל במשפט הזה יש הצדקה אחת בלבד. השומר כבר מגלגל עיניים.' }
+    ],
+    hints: ['שימו לב לביטוי ״ככל עם ועם״: הוא מדבר על כל העמים, לא רק על העם היהודי.',
+      'הצדקה היסטורית מספרת על עבר העם. הצדקה מוסדית נשענת על החלטות של גופים בין־לאומיים. מה נשאר?',
+      'זו זכות שמגיעה לכל עם מעצם היותו עם, בלי החלטה של אף גורם.'],
+    explain: 'הצדקה טבעית־אוניברסלית: לכל עם יש זכות טבעית להגדרה עצמית, כלומר למדינה משלו. לכן גם לעם היהודי, ״ככל עם ועם״, מגיעה מדינה. זו זכות אוניברסלית (של כל העמים) שאינה תלויה בהחלטה של אף גורם.',
+    win: 'סיסמה נכונה! המחסום חורק בהתרגשות. השומר מחייך – וזה לא קורה הרבה.' },
+
+  q2: { n: 2, type: 'order', label: 'שאלת סידור', who: 'לוח התערוכה', face: 'board',
+    task: 'סדרו את האירועים לפי סדר הזמן: המוקדם ביותר למעלה, המאוחר ביותר למטה. הזיזו בעזרת החצים, ואז לחצו ״בדיקה״.',
+    q: 'הרוח העיפה את השלטים של התערוכה ״הדרך להקמת המדינה״. החזירו אותם לסדר הנכון.',
+    voice: 'סדרו את האירועים לפי סדר הזמן, מהמוקדם למאוחר.',
+    items: ['הקונגרס הציוני הראשון בבזל', 'הצהרת בלפור', 'כתב המנדט הבריטי', 'הספר הלבן', 'החלטת החלוקה של האו״ם (החלטה 181)', 'הכרזת העצמאות'],
+    start: [3, 0, 5, 2, 4, 1],
+    hints: ['הכרזת העצמאות היא האירוע האחרון: היא סוף הדרך.',
+      'הקונגרס הציוני הראשון הוא הראשון. הצהרת בלפור נכנסה לכתב המנדט, ולכן היא קודמת לו.',
+      'הספר הלבן (1939) הגביל את העלייה לפני מלחמת העולם השנייה, ולכן הוא קודם להחלטת החלוקה (1947).'],
+    explain: '1897 – הקונגרס הציוני הראשון (הרצל, בזל) ← 1917 – הצהרת בלפור ← 1922 – כתב המנדט (חבר הלאומים נותן לבריטניה רשות לשלוט בארץ) ← 1939 – הספר הלבן ← 29 בנובמבר 1947 – החלטה 181 ← 14 במאי 1948 – הכרזת העצמאות.',
+    win: 'השלטים חזרו למקומם. היונה על המנורה מוחאת כנפיים. או שזו סתם רוח.' },
+
+  q3: { n: 3, type: 'mc', label: 'שאלת בחירה', who: 'מכונת הקלפי', face: 'machine',
+    task: 'בחרו את התנאי של בחירות דמוקרטיות שהמכונה מפרה.',
+    q: 'מכונת הקלפי הדפיסה הודעה: ״עדכון תוכנה! מעכשיו קולו של כל בוחר בעל תואר אקדמי ייספר פעמיים.״ איזה תנאי של בחירות דמוקרטיות נפגע?',
+    voice: 'איזה תנאי של בחירות דמוקרטיות נפגע, כשקולם של חלק מהבוחרים נספר פעמיים?',
+    opts: [
+      { t: 'תנאי החשאיות', fb: 'חשאיות פירושה שאיש לא יודע למי הצבעתם. כאן הבעיה היא לא מי יודע – אלא כמה הקול שלכם שווה.' },
+      { t: 'תנאי השוויוניות', ok: true },
+      { t: 'תנאי הכלליות', fb: 'כלליות פירושה שכל האזרחים הבוגרים רשאים לבחור. כאן כולם עדיין מצביעים, רק שלא כל הקולות נספרים אותו דבר.' },
+      { t: 'תנאי ההתמודדות החופשית', fb: 'התמודדות חופשית נוגעת למפלגות ולמועמדים. המכונה לא נגעה בהם – היא התעסקה בבוחרים.' }
+    ],
+    hints: ['שאלו את עצמכם: האם לכל בוחר עדיין יש אותה השפעה?', '״אדם אחד – קול אחד״. איזה תנאי זה?', 'זה התנאי שלפיו קולו של כל בוחר שווה לקולו של כל בוחר אחר.'],
+    explain: 'תנאי השוויוניות: לכל אזרח קול אחד, וקולו של כל מצביע שווה לקולו של כל מצביע אחר (״אדם אחד – קול אחד״). כך לכל אזרח יש השפעה שווה על תוצאות הבחירות, בלי קשר לעושר, למעמד, למוצא או להשכלה.',
+    win: 'ביפ־בופ! העדכון בוטל. אדם אחד – קול אחד. המכונה מבקשת סליחה ומוציאה ממתק.' },
+
+  q4: { n: 4, type: 'fill', label: 'שאלת השלמה', who: 'הלוח האלקטרוני במליאה', face: 'screen',
+    task: 'לחצו על מילה מהמחסן כדי להכניס אותה לחלל הצהוב. לחיצה על חלל שכבר מלא מרוקנת אותו.',
+    q: 'הלוח האלקטרוני של המליאה קרס, ונשארו בו חורים. השלימו את המידע על שיטת הבחירות בישראל:',
+    voice: 'השלימו את המידע על שיטת הבחירות בישראל, בעזרת המילים שבמחסן.',
+    parts: ['בכנסת יש ', ['120'], ' חברים. שיטת הבחירות היא ', ['ארצית'], ' – כל הארץ היא אזור בחירה אחד, וגם ', ['יחסית'], ' – כל מפלגה מקבלת מושבים לפי אחוז הקולות שקיבלה. כדי להיכנס לכנסת, מפלגה צריכה לעבור את אחוז החסימה: ', ['3.25%'], ' מהקולות הכשרים.'],
+    bank: ['ארצית', '61', 'יחסית', '5%', '120', 'אזורית', '3.25%', 'רובית'],
+    hints: ['מספר חברי הכנסת הוא מספר המושבים במליאה. הוא גדול מ־61.', 'בישראל אין אזורי בחירה. וכל מפלגה מקבלת מושבים לפי החלק שלה מהקולות.', 'אחוז החסימה בישראל (מאז 2014) הוא קצת יותר משלושה אחוזים.'],
+    explain: 'בכנסת 120 חברים. שיטת הבחירות ארצית (כל הארץ אזור בחירה אחד), יחסית (כל מפלגה מקבלת מושבים לפי אחוז הקולות שקיבלה) ורשימתית (בוחרים ברשימת מועמדים של מפלגה). אחוז החסימה הוא 3.25% מהקולות הכשרים (מאז 2014), כארבעה מנדטים. מטרתו להגביל את מספר המפלגות בכנסת.',
+    win: 'הלוח נדלק בירוק ומנגן מנגינה. שני חברי כנסת התעוררו בבהלה.' },
+
+  q5: { n: 5, type: 'mc', label: 'שאלת בחירה', who: 'ח״כ גדעון גלגל (אופוזיציה)', face: 'mk',
+    task: 'בחרו מה צריך כדי להפיל את הממשלה בהצבעת אי־אמון קונסטרוקטיבית.',
+    q: 'מה צריך כדי שהכנסת תפיל את הממשלה בהצבעת אי־אמון קונסטרוקטיבית?',
+    voice: 'מה צריך כדי שהכנסת תפיל את הממשלה בהצבעת אי־אמון קונסטרוקטיבית?',
+    opts: [
+      { t: 'רוב רגיל של חברי הכנסת הנוכחים במליאה, גם בלי מועמד חלופי', fb: 'רוב של מי שבמקרה ישב במליאה? כך הממשלות היו נופלות בכל יום שלישי בצהריים. ומה עם ״קונסטרוקטיבית״, כלומר בונה?' },
+      { t: '61 חברי כנסת שתומכים במועמד חלופי לראשות הממשלה', ok: true },
+      { t: 'פסק דין של בג״ץ שקובע שהממשלה איבדה את אמון הציבור בסקרים', fb: 'בג״ץ לא מפיל ממשלות בגלל סקרים. את האמון בממשלה נותנת הכנסת, ורק היא יכולה גם להביע בה אי־אמון.' },
+      { t: '80 חברי כנסת, כי צריך רוב מיוחד כדי לפגוע ביציבות השלטון', fb: '80? יותר מדי. צריך רוב של כל חברי הכנסת, וגם... מישהו שיחליף את ראש הממשלה.' }
+    ],
+    hints: ['״קונסטרוקטיבית״ פירושה ״בונה״: לא רק מפילים, אלא גם מציעים חלופה.', 'צריך רוב מתוך כל 120 חברי הכנסת, לא רק מתוך הנוכחים.', '61 חברי כנסת, וגם מועמד חלופי לראשות הממשלה.'],
+    explain: 'הצבעת אי־אמון קונסטרוקטיבית: הכנסת יכולה להפיל את הממשלה רק ברוב של 61 חברי כנסת (רוב מכלל חברי הכנסת) שתומכים גם במועמד חלופי לראשות הממשלה ובממשלה החלופית שלו. כך הממשלה לא נופלת בלי שתהיה ממשלה אחרת שתחליף אותה.',
+    win: 'אה, אז צריך 61 ומועמד חלופי! טוב, אני הולך לספור חברים. זה ייקח זמן. יש לי בערך שלושה.' },
+
+  q6: { n: 6, type: 'open', label: 'שאלה פתוחה', who: 'העיתונאית עדי כותרת', face: 'journalist',
+    task: 'כתבו תשובה קצרה (2–3 משפטים) ולחצו ״בדיקה״. המערכת תבדוק אם יש בתשובה את המרכיבים הנדרשים.',
+    q: 'הסבירו מהו פיקוח מוסדי (פורמלי), וציינו שני גופים שמפעילים אותו.',
+    voice: 'הסבירו מהו פיקוח מוסדי, וציינו שני גופים שמפעילים אותו.',
+    rubric: [
+      { id: 'what', label: 'מהו: ביקורת על השלטון של גופים רשמיים שהחוק הסמיך', req: true, re: [/רשמי|הוסמכ|מוסמכ|הסמכ|הסמיכ|סמכות|בחוק|לפי חוק|על פי חוק|עפ י חוק|מוסדות (ה)?(מדינה|שלטון)|גוף ממלכתי|גופים ממלכתיים/] },
+      { id: 'bodies', label: 'שני גופים: הכנסת / מבקר המדינה / נציב תלונות הציבור / בתי המשפט', req: true, count: 2,
+        re: [/כנסת/, /מבקר(ת)? ה?מדינה/, /נציב(ת|ות)? ה?תלונות/, /בית ה?משפט|בתי ה?משפט|בגץ|בג צ|ביהמ ש|בימ ש/] },
+      { id: 'why', label: 'בונוס – המטרה: להגביל את השלטון ולבדוק שהוא פועל לפי החוק', req: false, re: [/הגבל|להגביל|לבדוק|בודק|בודקים|לבקר|לרסן|לבלום|למנוע|כחוק|כדין|(פועל|פועלת|פועלים) (לפי|על פי|בהתאם ל)/] }
+    ],
+    hints: ['מה ההבדל בין העיתונאית לבין מבקר המדינה? למבקר יש סמכות ש... נתן לו.', 'בספר מופיעים ארבעה גופים: הכנסת, מבקר המדינה, נציב תלונות הציבור ובתי המשפט.', 'פתיחה אפשרית: ״פיקוח מוסדי הוא ביקורת על השלטון של גופים רשמיים שהחוק הסמיך לכך, כמו...״'],
+    model: 'פיקוח מוסדי (פורמלי) הוא ביקורת על השלטון שמפעילים גופים רשמיים שהחוק הסמיך לכך. מטרתו להגביל את השלטון ולבדוק שהוא פועל לפי החוק. לדוגמה: מבקר המדינה, שמפרסם דוחות על משרדי הממשלה, והכנסת, שמפקחת על הממשלה בשאילתות ובוועדות.',
+    explain: 'פיקוח מוסדי (פורמלי): ביקורת של גופים רשמיים שהחוק הסמיך – הכנסת, מבקר המדינה, נציב תלונות הציבור ובתי המשפט. המטרה: להגביל את השלטון ולבדוק שהוא פועל לפי החוק. לעומתו, פיקוח חוץ־מוסדי (בלתי פורמלי) הוא ביקורת של אזרחים, ארגונים ותקשורת בלי הסמכה בחוק.',
+    win: 'מעולה! זה נכנס לכתבה. כותרת: ״תלמיד מסביר לעיתונאית את העבודה שלה״. רגע, אולי לא את הכותרת הזאת.' },
+
+  q7: { n: 7, type: 'mc', label: 'שאלת בחירה', who: 'השר לענייני תיקים', face: 'minister',
+    task: 'בחרו את העיקרון שהשר מפר.',
+    q: 'השר ממשיך: ״הממשלה החליטה לייקר את הדלק. אני הצבעתי נגד. מחר אצביע נגד ההחלטה בכנסת ואתראיין נגדה בכל ערוץ. ולהתפטר? בשום אופן!״ איזה עיקרון השר מפר?',
+    voice: 'איזה עיקרון מפר השר, שיוצא נגד החלטת הממשלה ולא מתפטר?',
+    opts: [
+      { t: 'אחריות מיניסטריאלית של שר לתחום משרדו', fb: 'אחריות מיניסטריאלית נוגעת למה שקורה במשרד של השר: העובדים, הליקויים והשאילתות. כאן מדובר בהחלטה של כל הממשלה.' },
+      { t: 'אחריות ממשלתית משותפת', ok: true },
+      { t: 'עיקרון הפרדת הרשויות בין הממשלה לכנסת', fb: 'השר לא לקח סמכות של רשות אחרת. הבעיה היא שהוא יוצא נגד ההחלטה של הממשלה שלו, ונשאר בה.' },
+      { t: 'כל התשובות נכונות', fb: 'ניסיון יפה, אבל רק עיקרון אחד מחייב שר לתמוך בהחלטה שהתנגד לה – או ללכת הביתה.' }
+    ],
+    hints: ['ההחלטה התקבלה בידי הממשלה כולה, לא בידי משרד אחד.', 'לפי העיקרון הזה, כל שר אחראי לכל החלטות הממשלה, גם לאלה שהתנגד להן.', 'שר שלא יכול לשאת באחריות להחלטת הממשלה צריך להתפטר.'],
+    explain: 'אחריות ממשלתית משותפת: כל שר אחראי לכל החלטות הממשלה, גם אם התנגד להן. לכן הוא לא מבקר אותן בפומבי ולא מצביע נגדן בכנסת. שר שלא יכול לשאת באחריות להחלטה צריך להתפטר.',
+    win: 'אוף. בסדר, אני תומך בהחלטה. בעצם, אני תומך בה מאוד. תמיד תמכתי בה!' },
+
+  q8: { n: 8, type: 'sort', label: 'שאלת מיון', who: 'ארון התיקים', face: 'cabinet',
+    task: 'לכל כרטיס בחרו לאיזו מגירה הוא שייך: ״הכנסת״ או ״הממשלה״. אחר כך לחצו ״בדיקה״.',
+    q: 'הפקיד מסביר: ״כל התיקים התערבבו! כל סמכות צריכה לחזור למגירה של הרשות שלה.״',
+    voice: 'מיינו כל סמכות: האם היא של הכנסת או של הממשלה?',
+    cards: [
+      { t: 'חקיקת חוקים (חקיקה ראשית)', a: 'k' }, { t: 'התקנת תקנות (חקיקת משנה)', a: 'g' }, { t: 'אישור חוק התקציב', a: 'k' },
+      { t: 'סמכות שיורית', a: 'g' }, { t: 'הגשת שאילתות לשרים', a: 'k' }, { t: 'קביעת מדיניות ויישומה', a: 'g' }
+    ],
+    hints: ['הכנסת היא הרשות המחוקקת, והיא גם מפקחת. הממשלה היא הרשות המבצעת.', 'תקנות מפרטות איך מבצעים חוק. ומי מבצעת?', 'שאילתה היא כלי של חברי הכנסת לפקח על השרים. סמכות שיורית (כל מה שהחוק לא נתן לרשות אחרת) שייכת לממשלה.'],
+    explain: 'הכנסת: חקיקה ראשית, אישור חוק התקציב (כלי לפקח על הממשלה ועל סדרי העדיפויות שלה) ושאילתות לשרים. הממשלה: חקיקת משנה (תקנות שמפרטות איך לבצע את החוק), סמכות שיורית (כל מה שהחוק לא נתן לרשות אחרת) וקביעת מדיניות ויישומה.',
+    win: 'המגירות נסגרות בקליק מספק. הפקיד מוחה דמעה: ״לא ראיתי ארון מסודר כזה מאז 1949.״' },
+
+  q9: { n: 9, type: 'fill', label: 'שאלת השלמה', who: 'הלוח הלבן בחדר הממשלה', face: 'board',
+    task: 'לחצו על מילה מהמחסן כדי להכניס אותה לחלל הצהוב. לחיצה על חלל מלא מרוקנת אותו.',
+    q: 'מישהו מחק חצי מהמשפטים שעל הלוח (כנראה עם השרוול). השלימו:',
+    voice: 'השלימו את המשפטים על עיקרון הפרדת הרשויות.',
+    parts: ['לפי עיקרון הפרדת הרשויות מחלקים את כוח השלטון לשלוש רשויות: המחוקקת, ה', ['מבצעת', 'שופטת'], ' וה', ['שופטת', 'מבצעת'], ', כדי שהכוח לא ', ['יתרכז'], ' בידי גורם אחד. ההפרדה אינה ', ['מוחלטת'], ': כל רשות יכולה לבלום ולרסן את האחרות – וזה נקרא ', ['איזונים ובלמים'], '.'],
+    pair: [[1, 2]],
+    bank: ['מוחלטת', 'מכוננת', 'שופטת', 'יתפצל', 'איזונים ובלמים', 'מבצעת', 'הכרעת הרוב', 'יתרכז'],
+    hints: ['שלוש הרשויות הן: המחוקקת, המבצעת ו...', 'המטרה: שכוח השלטון לא יהיה כולו בידי גורם אחד.', 'ההפרדה אינה מוחלטת, והבלימה ההדדית נקראת ״איזונים ו...״'],
+    explain: 'עיקרון הפרדת הרשויות: כוח השלטון מחולק לשלוש רשויות – מחוקקת, מבצעת ושופטת – כדי שהכוח לא יתרכז בידי גורם אחד ולהגן על זכויות האזרחים. ההפרדה אינה מוחלטת: כל רשות יכולה לבלום ולרסן את האחרות (איזונים ובלמים), וכך נמנעת עריצות.',
+    win: 'הלוח שלם. השר מצלם אותו בטלפון ״בשביל הישיבה הבאה״.' },
+
+  q10: { n: 10, type: 'mc', label: 'שאלת בחירה', who: 'טוראי ספק', face: 'soldier',
+    task: 'בחרו מה נכון לפי החוק.',
+    q: 'מפקד ציווה על חייל לירות במפגינים שישבו בשקט על הכביש ולא סיכנו איש. מה נכון לפי החוק?',
+    voice: 'מפקד ציווה לירות במפגינים שלא סיכנו איש. מה נכון לפי החוק?',
+    opts: [
+      { t: 'זו פקודה בלתי חוקית, ולכן עליו לבצע אותה ורק אחר כך להתלונן', fb: 'זה נכון לפקודה בלתי חוקית ״רגילה״. אבל לירות באנשים שלא סיכנו איש? כאן מתנוסס דגל שחור...' },
+      { t: 'זו פקודה בלתי חוקית בעליל, וחובה לסרב לה', ok: true },
+      { t: 'זו פקודה חוקית, כי בצבא חייבים לציית לכל פקודה של מפקד', fb: 'לכל פקודה?! גם אם המפקד יצווה לרקוד טנגו על טנק? יש פקודות שהחוק אוסר לבצע.' },
+      { t: 'זו פקודה בלתי חוקית בעליל, ולכן רק המפקד יישפט', fb: 'כמעט! זו אכן פקודה בלתי חוקית בעליל, אבל אם החייל יבצע אותה, גם הוא יישפט – לא רק המפקד.' }
+    ],
+    hints: ['האם זה מעשה לא מוסרי באופן שברור לכל אחד, בלי צורך בעורך דין?', 'בפסק הדין על טבח כפר קאסם נקבע שעל פקודה כזו ״מתנוסס דגל שחור״.', 'בפקודה כזו דווקא אי־ציות הוא ציות לחוק.'],
+    explain: 'פקודה בלתי חוקית בעליל: פקודה לבצע מעשה לא מוסרי באופן שברור לכל אדם, כמו פגיעה קיצונית בחפים מפשע. ״דגל שחור מתנוסס מעליה״ (פסק הדין בפרשת כפר קאסם), ולכן חובה לסרב לה. אם בוצעה – גם המפקד וגם המבצע יישפטו. לעומת זאת, פקודה בלתי חוקית ״רגילה״ יש לבצע, ואחר כך אפשר להתלונן.',
+    win: 'דגל שחור – חובה לסרב. רשמתי. אני אקעקע את זה. טוב, אולי רק אכתוב בפנקס.' },
+
+  q11: { n: 11, type: 'multi', label: 'בחירה מרובה', who: 'כבוד השופטת צדקיה', face: 'judge',
+    task: 'סמנו את כל התנאים הנכונים (יש יותר מאחד!), ואז לחצו ״בדיקה״.',
+    q: 'לפי פסקת ההגבלה בחוק יסוד: כבוד האדם וחירותו, מותר לפגוע בזכויות שבחוק היסוד רק אם מתקיימים כל התנאים שבה. סמנו את כל התנאים שבפסקה.',
+    voice: 'סמנו את כל התנאים שבפסקת ההגבלה. יש יותר מתשובה אחת.',
+    opts: [
+      { t: 'הפגיעה נעשית בחוק, או לפי חוק מכוח הסמכה מפורשת בו', ok: true },
+      { t: 'החוק התקבל ברוב של 80 חברי כנסת לפחות' },
+      { t: 'החוק הולם את ערכיה של מדינת ישראל', ok: true },
+      { t: 'שר המשפטים אישר את הפגיעה בכתב' },
+      { t: 'החוק נועד לתכלית ראויה', ok: true },
+      { t: 'הפגיעה נעשית רק בזמן מצב חירום' },
+      { t: 'הפגיעה היא במידה שאינה עולה על הנדרש', ok: true }
+    ],
+    hints: ['בפסקה יש ארבעה תנאים.', 'אף תנאי לא עוסק במספר חברי הכנסת שהצביעו, בשר מסוים או במצב חירום.', 'התנאים: חוק (או הסמכה מפורשת בחוק), ערכי המדינה, תכלית ראויה ומידתיות.'],
+    explain: 'פסקת ההגבלה: ״אין פוגעים בזכויות שלפי חוק־יסוד זה אלא בחוק ההולם את ערכיה של מדינת ישראל, שנועד לתכלית ראויה, ובמידה שאינה עולה על הנדרש, או לפי חוק כאמור מכוח הסמכה מפורשת בו.״ רק אם כל התנאים מתקיימים, הפגיעה בזכות מותרת. הפסקה נותנת לזכויות שבחוק היסוד מעמד עליון על חוקים רגילים.',
+    win: 'התקבלת לתפקיד העוזר המשפטי! השכר: חותמת. וכבוד. בעיקר כבוד.' },
+
+  q12: { n: 12, type: 'open', label: 'שאלה פתוחה – אירוע', who: 'ד״ר גנזך, הארכיבר', face: 'archivist',
+    task: 'כתבו תשובה בשלושה חלקים: ציון שם העיקרון, הצגה שלו (מה הוא אומר), והסבר שמקשר אותו למה שקרה בקטע.',
+    passage: 'מתוך העיתון: שר בממשלה התקשר לשופטת שדנה בתביעה נגד משרדו, ודרש ממנה לפסוק לטובת המשרד. השופטת השיבה לו: ״בענייני שפיטה אין עליי מרות, זולת מרותו של הדין״, ופסקה כפי שמצאה לנכון על פי החוק.',
+    q: 'ציינו את העיקרון שבא לידי ביטוי בתשובת השופטת, הציגו אותו, והסבירו כיצד הוא בא לידי ביטוי בקטע.',
+    voice: 'קראו את הקטע. ציינו את העיקרון שבא לידי ביטוי בתשובת השופטת, הציגו אותו, והסבירו כיצד הוא בא לידי ביטוי בקטע.',
+    rubric: [
+      { id: 'name', label: 'ציון: אי־תלות הרשות השופטת', req: true, re: [/אי ?תלות|עצמאות (ה)?(רשות ה)?(שופטת|שיפוטית|שופטים|מערכת המשפט|בתי המשפט)/] },
+      { id: 'present', label: 'הצגה: השופטים כפופים רק לחוק ואינם מקבלים הוראות מהממשלה, מהכנסת או מגורם אחר', req: true,
+        re: [/(כפופ|כפיפ|מרות)[^.]{0,40}(חוק|דין)|רק ל(חוק|דין)|לא (מקבל|מקבלים|מקבלת|כפופ|כפופים|כפופה|תלוי|תלויים|תלויה)[^.]{0,30}(הוראות|ממשלה|כנסת|שר|לחץ|גורם|רשות)|(בלי|ללא) (התערבות|לחץ|השפעה|הוראות)|עצמאי(ת|ים|ות)? ב(החלטות|פסיק|שיקול)/] },
+      { id: 'explain', label: 'הסבר: השר דרש לפסוק לטובת משרדו, והשופטת סירבה ופסקה לפי החוק', req: true, all: true,
+        re: [/שר|הממשלה|דרש|לחץ|התקשר/, /סירב|דחת|דחה|לא (נכנע|הסכימ|צית|קיבל|נענת|נשמע|הושפע|שינת|פסק)|פסקה (כפי|לפי|על פי|בהתאם)|למרות|אין עלי|מרות/] }
+    ],
+    hints: ['השופטת לא מקבלת הוראות מאף אחד – לא מהשר ולא מהממשלה. איך נקרא העיקרון?', 'שם העיקרון: אי־תלות הרשות השופטת. בהצגה כתבו: השופטים כפופים רק ל...', 'בהסבר קשרו לקטע: השר דרש ___, אבל השופטת ___ ופסקה לפי ___.'],
+    model: 'העיקרון הוא אי־תלות הרשות השופטת. לפי עיקרון זה, הרשות השופטת עצמאית בהחלטותיה השיפוטיות: השופטים כפופים רק לחוק, ואינם מקבלים הוראות מהממשלה, מהכנסת או מגורם אחר. העיקרון בא לידי ביטוי בקטע: השר דרש מהשופטת לפסוק לטובת משרדו, אך היא סירבה, הבהירה שאין עליה מרות זולת מרותו של הדין, ופסקה לפי החוק.',
+    explain: 'אי־תלות הרשות השופטת: השופטים כפופים רק לחוק (״בענייני שפיטה אין מרות על מי שבידו סמכות שפיטה, זולת מרותו של הדין״ – חוק יסוד: השפיטה). המטרה: להבטיח הליך הוגן, שלטון החוק ואמון הציבור. העיקרון מובטח, למשל, בתנאי ההעסקה של השופטים (כהונה עד גיל 70, איסור על תפקיד פוליטי), בכך שאי אפשר להדיח שופט בגלל פסק דין שנתן, ובחסינות השופטים.',
+    win: 'נכון! ובזכותכם גם קראתי את הכתבה עד הסוף. עכשיו – לכספת!' }
+};
+
+/* =====================================================================
+   סצנות – רקעים בפיקסל ארט
+   ===================================================================== */
+function bgMenorah(c) {
+  sky(c, ['#1a1850', '#2c2a78', '#4a3a98', '#8a4aa0', '#d0608a', '#f09060', '#f8c070'], 0, 14);
+  disc(c, 250, 88, 9, '#ffe9a0'); disc(c, 250, 88, 7, '#fff6cc');
+  // גבעות
+  c.fillStyle = '#5a3a78'; for (let x = 0; x < W; x++) { const h = 92 + Math.round(6 * Math.sin(x / 23) + 4 * Math.sin(x / 9)); c.fillRect(x, h, 1, 110 - h); }
+  c.fillStyle = '#3a2a58'; for (let x = 0; x < W; x++) { const h = 100 + Math.round(4 * Math.sin(x / 15 + 2)); c.fillRect(x, h, 1, 112 - h); }
+  // בניין הכנסת ברקע (שמאל)
+  px(c, 6, 66, 130, 4, '#e8dcb8'); px(c, 10, 70, 122, 44, '#d8c9a3');
+  for (let i = 0; i < 15; i++) { px(c, 14 + i * 8, 74, 4, 38, '#8a7a5a'); px(c, 14 + i * 8, 74, 1, 38, '#5a4a3a'); }
+  px(c, 10, 112, 122, 3, '#b8a888');
+  px(c, 66, 50, 1, 16, '#ccc'); israelFlag(c, 67, 50, 12, 9);
+  // ברושים
+  [[150, 70], [163, 76], [300, 72], [312, 78]].forEach(([x, y]) => { for (let k = 0; k < 40; k++) { const w = Math.max(1, Math.round(4 * Math.sin(k / 40 * Math.PI))); px(c, x - w, y + k, w * 2, 1, k % 3 ? '#1e4a2a' : '#2a6a3a'); } px(c, x, y + 40, 1, 4, '#4a3020'); });
+  // גדר ורדים
+  px(c, 0, 112, W, 14, '#2a5a2a'); for (let i = 0; i < 70; i++) { const x = (i * 37) % W, y = 113 + (i * 7) % 11; px(c, x, y, 2, 2, i % 3 ? '#e04060' : '#ff88aa'); }
+  // רחבה
+  px(c, 0, 126, W, 74, '#c8b898');
+  for (let r = 0; r < 8; r++) { const y = 126 + Math.round(r * r * 1.2 + r * 2); px(c, 0, y, W, 1, '#a89878'); }
+  for (let i = -20; i < 30; i++) line(c, 160 + i * 6, 126, 160 + i * 22, 200, '#b8a888');
+  dith(c, 0, 126, W, 3, '#c8b898', '#a89878');
+  // ביתן השומר (שמאל)
+  px(c, 4, 96, 40, 4, '#7a6a5a'); px(c, 6, 100, 36, 50, '#e8e0d0'); px(c, 10, 106, 28, 16, '#88bbdd'); px(c, 10, 106, 28, 1, '#557799'); px(c, 23, 106, 1, 16, '#557799');
+  px(c, 6, 150, 36, 3, '#888');
+  // מחסום
+  px(c, 44, 140, 4, 14, '#555'); for (let i = 0; i < 6; i++) px(c, 48 + i * 6, 141, 6, 3, i % 2 ? '#fff' : '#d03030');
+  // ספסל (ימין)
+  px(c, 262, 150, 46, 4, '#8a5a2a'); px(c, 262, 146, 46, 2, '#6a4020'); px(c, 265, 154, 3, 8, '#444'); px(c, 302, 154, 3, 8, '#444');
+  // לוח התערוכה
+  px(c, 138, 104, 40, 30, '#2a3a6a'); px(c, 140, 106, 36, 26, '#e8e0c8'); px(c, 156, 134, 4, 18, '#555'); px(c, 150, 151, 16, 2, '#444');
+  px(c, 142, 108, 32, 3, '#aa3333');
+}
+function drawMenorahSculpture(c) {
+  const cx = 214, top = 66, base = 112, col = '#5a4a2a', hi = '#8a7a4a', dk = '#3a2a1a';
+  stones(c, 196, 130, 36, 20, '#b0a080', '#ccbb99', '#8a7a5a', 5, 9);
+  px(c, 200, 112, 28, 18, '#3e3e3e'); px(c, 200, 112, 28, 2, '#5a5a5a');
+  px(c, cx - 2, top, 5, base - top, col); px(c, cx - 2, top, 1, base - top, hi);
+  for (let k = 1; k <= 3; k++) {
+    const r = k * 11;
+    for (let a = 0; a <= Math.PI; a += 0.02) { const x = cx + r * Math.cos(a), y = top + 30 + r * Math.sin(a) * 0.9; px(c, x - 1, y - 1, 3, 3, col); px(c, x - 1, y - 1, 1, 1, hi); }
+    px(c, cx - r - 1, top, 3, 31, col); px(c, cx + r - 1, top, 3, 31, col); px(c, cx - r - 1, top, 1, 31, hi); px(c, cx + r - 1, top, 1, 31, hi);
+  }
+  for (let k = -3; k <= 3; k++) { px(c, cx + k * 11 - 3, top - 3, 7, 4, col); px(c, cx + k * 11 - 3, top - 3, 7, 1, hi); }
+  for (let i = 0; i < 40; i++) px(c, cx - 33 + ((i * 13) % 66), top + 4 + ((i * 7) % 26), 1, 1, dk);
+}
+function bgKnesset(c) {
+  px(c, 0, 0, W, 200, '#2a1a12');
+  for (let x = 0; x < W; x += 10) { px(c, x, 0, 10, 110, (x / 10) % 2 ? '#5a3a22' : '#4e3220'); px(c, x, 0, 1, 110, '#3a2416'); }
+  px(c, 0, 108, W, 4, '#2a1a10');
+  // מסך המליאה
+  px(c, 108, 14, 104, 46, '#111'); px(c, 111, 17, 98, 40, '#08104a');
+  for (let i = 0; i < 120; i++) { const x = 114 + (i % 20) * 4.7, y = 21 + Math.floor(i / 20) * 5.5; px(c, x, y, 3, 3, i < 64 ? '#33dd55' : (i < 100 ? '#dd3333' : '#667')); }
+  px(c, 111, 52, 98, 5, '#000'); px(c, 116, 53, 30, 3, '#ffff55');
+  // יציע עיתונאים (שמאל למעלה)
+  px(c, 0, 44, 82, 8, '#6a4a2a'); px(c, 0, 52, 82, 14, '#88aacc'); dith(c, 0, 52, 82, 14, '#88aacc', '#aaccee'); px(c, 0, 66, 82, 3, '#3a2416');
+  // מנורה על הקיר
+  px(c, 236, 22, 2, 22, '#c8a040'); for (let k = 1; k <= 3; k++) { px(c, 237 - k * 6, 22, 1, 12 - k * 2 + 8, '#c8a040'); px(c, 237 + k * 6, 22, 1, 12 - k * 2 + 8, '#c8a040'); line(c, 237 - k * 6, 34 + 4 - k, 237 + k * 6, 34 + 4 - k, '#c8a040'); }
+  // רצפה
+  px(c, 0, 112, W, 88, '#20304e'); dith(c, 0, 150, W, 50, '#20304e', '#2a3a5e');
+  // פרסה של מושבים
+  for (let r = 3; r >= 0; r--) {
+    const rx = 78 + r * 18, ry = 14 + r * 7, cy = 116;
+    for (let a = 0.12; a < Math.PI - 0.1; a += 0.09) {
+      const x = 160 + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+      px(c, x - 3, y - 4, 7, 5, '#2b4fa8'); px(c, x - 3, y - 4, 7, 1, '#5577dd'); px(c, x - 3, y + 1, 7, 1, '#10204a');
+    }
+    for (let a = 0.12; a < Math.PI - 0.1; a += 0.02) { const x = 160 + (rx - 6) * Math.cos(a), y = cy + (ry - 3) * Math.sin(a); px(c, x, y, 1, 2, '#7a5030'); }
+  }
+  // דוכן הנואמים
+  px(c, 148, 96, 24, 24, '#7a5030'); px(c, 148, 96, 24, 2, '#a07050'); px(c, 158, 100, 4, 4, '#c8a040'); px(c, 145, 92, 30, 4, '#5a3a20');
+  // מכונת הקלפי
+  px(c, 22, 116, 28, 36, '#777'); px(c, 24, 118, 24, 14, '#223'); px(c, 22, 116, 28, 2, '#aaa'); px(c, 30, 136, 12, 3, '#111'); px(c, 26, 144, 20, 6, '#555');
+  // שולחן קפה
+  px(c, 268, 136, 40, 4, '#8a5a2a'); px(c, 270, 140, 3, 18, '#5a3a1a'); px(c, 303, 140, 3, 18, '#5a3a1a'); px(c, 282, 133, 20, 3, '#ccc');
+  // דלת יציאה (שמאל)
+  px(c, 0, 76, 16, 84, '#1a0e08'); px(c, 2, 78, 12, 80, '#3a2010'); px(c, 11, 118, 2, 4, '#c8a040');
+}
+function bgGov(c) {
+  px(c, 0, 0, W, 200, '#cbbb95');
+  stones(c, 0, 0, W, 112, '#d4c4a0', '#e4d6b4', '#b4a480', 8, 16);
+  // חלונות עם נוף ירושלים
+  [[18, 24], [262, 24]].forEach(([x, y]) => {
+    px(c, x - 2, y - 2, 44, 58, '#7a6a4a');
+    px(c, x, y, 40, 54, '#88c0ee'); px(c, x, y + 30, 40, 24, '#e8d8b0');
+    for (let i = 0; i < 8; i++) px(c, x + i * 5, y + 26 + (i * 3) % 7, 4, 30 - (i * 3) % 7, i % 2 ? '#d8c8a0' : '#c8b890');
+    disc(c, x + 24, y + 24, 5, '#d4a020'); px(c, x + 19, y + 24, 11, 6, '#d4a020');
+    px(c, x + 19, y, 2, 54, '#7a6a4a'); px(c, x, y + 26, 40, 2, '#7a6a4a');
+  });
+  // דגל
+  px(c, 74, 20, 2, 92, '#888'); disc(c, 75, 19, 2, '#d4a020'); israelFlag(c, 76, 22, 22, 15);
+  // לוח לבן
+  px(c, 116, 22, 90, 52, '#888'); px(c, 118, 24, 86, 48, '#f8f8f8');
+  for (let i = 0; i < 6; i++) px(c, 124, 30 + i * 7, 40 + (i * 17) % 34, 2, i % 2 ? '#3355cc' : '#cc3333');
+  px(c, 118, 72, 86, 3, '#aaa');
+  // שולחן הממשלה
+  px(c, 0, 112, W, 88, '#6a4a3a'); dith(c, 0, 112, W, 88, '#6a4a3a', '#7a5a46');
+  for (let i = 0; i < 9; i++) { px(c, 92 + i * 16, 106, 10, 14, '#3a2418'); px(c, 92 + i * 16, 106, 10, 2, '#5a3a28'); }
+  for (let y = 0; y < 22; y++) { const w = Math.round(84 * Math.sqrt(1 - Math.pow((y - 11) / 11.5, 2))); px(c, 160 - w, 118 + y, w * 2, 1, y < 2 ? '#d09a68' : (y > 19 ? '#3a2010' : '#a06a3c')); }
+  // ארון תיקים
+  px(c, 272, 98, 34, 62, '#7a8088'); px(c, 272, 98, 34, 2, '#aab0b8');
+  for (let i = 0; i < 4; i++) { px(c, 275, 102 + i * 14, 28, 12, '#8a9098'); px(c, 286, 107 + i * 14, 6, 2, '#333'); }
+  // דלת יציאה
+  px(c, 0, 70, 16, 90, '#3a2418'); px(c, 2, 72, 12, 86, '#6a4428'); px(c, 11, 112, 2, 4, '#d4a020');
+}
+function bgCourt(c) {
+  stones(c, 0, 0, W, 118, '#e6dcc4', '#f4ecd8', '#c8bca4', 7, 18);
+  // קרן אור מהחלון בתקרה
+  c.fillStyle = 'rgba(255,250,220,.20)'; for (let y = 0; y < 118; y++) c.fillRect(140 - y * .3, y, 40 + y * .6, 1);
+  px(c, 140, 0, 40, 4, '#fff8dc');
+  // מאזני צדק
+  px(c, 159, 22, 3, 22, '#a08040'); line(c, 140, 26, 180, 26, '#a08040', 2);
+  [142, 178].forEach(x => { line(c, x, 27, x - 6, 38, '#a08040'); line(c, x, 27, x + 6, 38, '#a08040'); px(c, x - 8, 38, 17, 2, '#a08040'); });
+  px(c, 154, 44, 13, 3, '#a08040');
+  // כיסאות השופטים
+  [126, 156, 186].forEach(x => { px(c, x - 1, 62, 12, 30, '#3a1e10'); px(c, x - 1, 62, 12, 2, '#6a3e20'); });
+  // רצפה
+  px(c, 0, 118, W, 82, '#b8aa90'); for (let i = 0; i < 10; i++) px(c, 0, 118 + i * i * .9 + i * 2, W, 1, '#a09078');
+  for (let i = -12; i < 24; i++) line(c, 160 + i * 8, 118, 160 + i * 26, 200, '#a8987e');
+  // ספרייה (ימין)
+  px(c, 262, 58, 50, 96, '#4a2a14'); for (let s = 0; s < 5; s++) { px(c, 264, 62 + s * 18, 46, 14, '#2a160a');
+    for (let b = 0; b < 11; b++) px(c, 265 + b * 4, 64 + s * 18 + (b * 5) % 4, 3, 12 - (b * 5) % 4, ['#883322', '#224488', '#228844', '#aa8822', '#552266'][(b + s) % 5]); px(c, 264, 76 + s * 18, 46, 2, '#6a3a1a'); }
+  // ספסל המתנה (שמאל)
+  px(c, 22, 152, 56, 4, '#7a5030'); px(c, 22, 140, 56, 3, '#5a3a20'); px(c, 24, 156, 3, 10, '#3a2416'); px(c, 73, 156, 3, 10, '#3a2416');
+  // קשת יציאה
+  px(c, 0, 66, 18, 94, '#c8bca4'); px(c, 2, 74, 14, 86, '#2a2a3a'); disc(c, 9, 74, 7, '#2a2a3a');
+}
+function fgCourt(c) {
+  px(c, 104, 88, 112, 40, '#5a3018'); px(c, 104, 88, 112, 3, '#8a5030'); for (let i = 0; i < 7; i++) px(c, 110 + i * 16, 94, 10, 30, '#6a3a1e');
+  px(c, 150, 100, 20, 12, '#e8e0c8'); star6(c, 160, 106, 4, '#2255cc');
+}
+function bgArchive(c) {
+  px(c, 0, 0, W, 200, '#1e2430');
+  for (let s = 0; s < 4; s++) { const x = 6 + s * 44; px(c, x, 20, 38, 104, '#4a5260');
+    for (let r = 0; r < 6; r++) { px(c, x, 22 + r * 17, 38, 2, '#7a8290'); for (let b = 0; b < 4; b++) px(c, x + 2 + b * 9, 26 + r * 17, 8, 12, (b + r + s) % 3 ? '#a8804a' : '#c89a5a'); } }
+  px(c, 0, 124, W, 76, '#2e3440'); dith(c, 0, 124, W, 76, '#2e3440', '#343a48');
+  // הכספת
+  px(c, 196, 40, 92, 100, '#55606e'); px(c, 196, 40, 92, 3, '#8a96a4');
+  disc(c, 242, 90, 38, '#3a434e'); disc(c, 242, 90, 34, '#7a8694'); disc(c, 242, 90, 30, '#6a7684');
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; disc(c, Math.round(242 + 32 * Math.cos(a)), Math.round(90 + 32 * Math.sin(a)), 2, '#aab4c0'); }
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 - Math.PI / 2; line(c, 242, 90, 242 + 16 * Math.cos(a), 90 + 16 * Math.sin(a), '#c8d0da', 2); disc(c, Math.round(242 + 16 * Math.cos(a)), Math.round(90 + 16 * Math.sin(a)), 2, '#e0e6ee'); }
+  disc(c, 242, 90, 5, '#aab4c0'); disc(c, 242, 90, 2, '#55606e');
+  // שולחן הארכיבר
+  px(c, 54, 134, 82, 5, '#6a4a2a'); px(c, 58, 139, 4, 22, '#4a301a'); px(c, 128, 139, 4, 22, '#4a301a');
+  px(c, 64, 128, 16, 6, '#eeeedd'); px(c, 66, 129, 12, 1, '#555'); px(c, 66, 131, 9, 1, '#555');
+  px(c, 112, 118, 2, 16, '#333'); px(c, 106, 114, 14, 5, '#2a6a3a');
+  c.fillStyle = 'rgba(255,230,140,.16)'; for (let y = 0; y < 18; y++) c.fillRect(113 - y * .9, 119 + y, y * 1.8 + 2, 1);
+}
+function bgTitle(c) {
+  sky(c, ['#05051a', '#0a0a2a', '#12123a', '#1a1a4a', '#24245a'], 0, 28);
+  disc(c, 262, 40, 12, '#fff6cc'); disc(c, 267, 36, 11, '#0a0a2a');
+  // קו הרקיע של ירושלים
+  const sil = '#0a0a14';
+  px(c, 0, 150, W, 50, sil);
+  for (let x = 0; x < W; x += 6) px(c, x, 146, 4, 4, sil); // חומה
+  px(c, 0, 128, 40, 22, sil); for (let x = 0; x < 40; x += 6) px(c, x, 124, 4, 4, sil);
+  px(c, 60, 110, 20, 40, sil); for (let x = 60; x < 80; x += 5) px(c, x, 106, 3, 4, sil); px(c, 68, 96, 4, 14, sil);
+  disc(c, 130, 124, 18, sil); px(c, 112, 124, 37, 26, sil); px(c, 129, 100, 2, 8, sil);
+  px(c, 170, 118, 30, 32, sil); disc(c, 185, 118, 10, sil);
+  px(c, 222, 96, 8, 54, sil); px(c, 220, 92, 12, 4, sil); px(c, 225, 84, 2, 8, sil);
+  px(c, 250, 126, 70, 24, sil); for (let x = 250; x < W; x += 6) px(c, x, 122, 4, 4, sil);
+  for (let i = 0; i < 26; i++) px(c, 20 + (i * 47) % 290, 134 + (i * 13) % 14, 2, 2, '#ffcc55');
+}
+
+/* =====================================================================
+   הגדרת המסכים, דמויות וחפצים
+   ===================================================================== */
+const LOOK_DEF = ['לא רואים פה שום דבר מיוחד. מלבד אבק. אבק לאומי.', 'מסתכלים... ממשיכים להסתכל... זהו, זה כל מה שיש.'];
+const TALK_DEF = ['אתם מדברים אל {n}. {n} לא עונה. מפתיע, בהתחשב בכך שזה חפץ.', 'שיחה מרתקת. בעיקר מהצד שלכם.'];
+const TAKE_DEF = ['זה לא ייכנס לתיק. וגם, זה רכוש המדינה.', 'אתם מנסים להרים את {n}. {n} מנצח.', 'גניבה ממוסדות השלטון? זה בדיוק מה שמבקר המדינה מחכה לו.'];
+const USE_DEF = ['אתם משתמשים ב{n}. שום דבר לא קורה. העולם ממשיך כרגיל.', 'לא נראה שאפשר לעשות עם זה משהו כרגע.'];
+
+const NPC = {
+  guard: { o: { skin: SKIN[1], hair: '#222', shirt: '#22336a', pants: '#1a2448', hat: '#1a2448', badge: '#d4a020', sleeve: '#22336a' } },
+  mk: { o: { skin: SKIN[0], hair: '#888', bald: true, shirt: '#ffffff', jacket: '#2a2a3a', sleeve: '#2a2a3a', tie: '#aa2222', pants: '#2a2a3a', glasses: true } },
+  journalist: { o: { skin: SKIN[2], hair: '#1a1008', longHair: true, shirt: '#cc4477', pants: '#333', glasses: false, prop: (R, yb) => { R(4, -16 + yb, 4, 5, '#fff'); R(4, -16 + yb, 4, 1, '#888'); } } },
+  minister: { o: { skin: SKIN[0], hair: '#ddd', shirt: '#eee', jacket: '#3a3a44', sleeve: '#3a3a44', tie: '#2255cc', pants: '#3a3a44', glasses: true, kippa: '#222' } },
+  clerk: { o: { skin: SKIN[1], hair: '#3a2a1a', shirt: '#aaccee', pants: '#555', sit: true, tie: '#555' } },
+  soldier: { o: { skin: SKIN[2], hair: '#222', shirt: '#56603a', pants: '#56603a', beret: '#4a6a2a', sit: true, shoes: '#3a2a1a' } },
+  judge: { o: { skin: SKIN[0], hair: '#cfcfcf', longHair: true, robe: '#111', collar: '#fff', glasses: true } },
+  archivist: { o: { skin: SKIN[0], hair: '#f0f0f0', bald: true, shirt: '#7a5a3a', sleeve: '#7a5a3a', pants: '#4a3a2a', beard: '#e8e8e8', nose: '#d09070' } },
+  player: { o: { skin: SKIN[0], hair: '#5a3010', shirt: '#22aa99', pants: '#2a4a8a', pantsFront: '#3355a0', pack: '#e07020', shoes: '#eee' } }
+};
+
+function sayFor(arr, name) { return rnd(arr).split('{n}').join(name); }
+
+const SCENES = [
+  { id: 'menorah', title: 'רחבת המנורה, מול הכנסת', tune: ['explore', 0], bg: bgMenorah, floor: [140, 192], entry: [292, 178],
+    exit: { x: 30, y: 172, to: 1, ok: () => has('tag'), no: 'השומר: ״בלי תג מבקר אין כניסה! אפילו לא לסלפי.״' },
+    hot: [
+      { id: 'guard', name: 'השומר ששון', npc: 'guard', x: 60, y: 172, dir: 1, at: [80, 174],
+        look: () => 'השומר ששון. שומר על הכנסת כבר עשרים שנה. ראה הכול: נאומים, הפגנות ותלמידים שהתבלבלו בין ״כנסת״ ל״כניסה״.',
+        talk: () => talkGuard(), take: () => 'לקחת שומר? הוא לקח את זה אישית.' },
+      { id: 'menorah', name: 'מנורת הכנסת', x: 178, y: 58, w: 72, h: 92, at: [214, 162],
+        look: () => 'מנורת הכנסת: פסל ברונזה ענק, מתנה מהפרלמנט הבריטי ב־1956. על הקנים מתוארים אירועים מתולדות העם היהודי. מישהו הדביק עליה מסטיק. מבקר המדינה כבר בודק.',
+        talk: () => 'שלום מנורה. המנורה שותקת בשבעה קנים.', take: () => 'היא שוקלת כמה טונות. והתיק שלכם כבר מלא בכריכים.' },
+      { id: 'pigeon', name: 'פרופ׳ יונה', x: 222, y: 50, w: 14, h: 14, at: [226, 162], small: true,
+        look: () => 'יונה אפורה עם מבט חכם. לפי השמועה, השלימה דוקטורט במדע המדינה. התזה: ״פירורים ושלטון״.',
+        talk: () => talkPigeon(), take: () => 'היונה מתעופפת חצי מטר ונוחתת בחזרה, בהבעה מעליבה.' },
+      { id: 'board', name: 'לוח התערוכה', x: 138, y: 104, w: 40, h: 48, at: [158, 168],
+        look: () => solved('q2') ? 'הלוח מסודר: מהקונגרס הציוני הראשון ועד הכרזת העצמאות. יופי של עבודה.' : 'תערוכה בשם ״הדרך להקמת המדינה״. הרוח ערבבה את כל השלטים. היסטוריונים בוכים בשקט.',
+        talk: () => 'הלוח לא עונה. אבל הוא נראה מבולגן ועצוב.', use: () => openPuzzle('q2') },
+      { id: 'bench', name: 'ספסל', x: 262, y: 140, w: 46, h: 22, at: [280, 172],
+        look: () => has('map') ? 'ספסל אבן מול גן הוורדים. כבר לקחתם את המפה.' : 'ספסל, ועליו מפת ירושלים מקופלת שמישהו שכח.',
+        take: () => { if (has('map')) return 'לקחת את הספסל? אפילו אתם לא כאלה.'; addItem('map'); return 'לקחתם את מפת ירושלים. עכשיו לפחות תדעו כמה אתם אבודים.'; } },
+      { id: 'knessetbld', name: 'בניין הכנסת', x: 10, y: 64, w: 122, h: 50, at: [70, 160],
+        look: () => 'בית הנבחרים של ישראל: 120 חברי כנסת, אינסוף נאומים, ומזנון עם בורקס מפורסם.', talk: () => 'אתם צועקים ״הלו!״ לעבר הבניין. מתוכו עונה הד: ״...הצעת חוק פרטית...״' }
+    ],
+    draw: (c, t) => { drawMenorahSculpture(c); pigeon(c, 226, 63, t); if (!has('map')) { px(c, 284, 143, 10, 3, '#e8d8a8'); px(c, 286, 143, 2, 3, '#cc3333'); } }
+  },
+  { id: 'knesset', title: 'אולם המליאה של הכנסת', tune: ['explore', 2], bg: bgKnesset, floor: [150, 194], entry: [292, 180],
+    exit: { x: 22, y: 176, to: 2, ok: () => has('stampK') && (has('coffee') || ST.flags.clerkAwake), no: () => has('stampK') ? 'הסדרן: ״רגע! לפני שיוצאים – קחו את הקפה מהמגש שמימין. בקריית הממשלה כולם עייפים.״' : 'הסדרן: ״לא יוצאים מהמליאה באמצע הדיון! קודם עוזרים לכל מי שכאן.״' },
+    hot: [
+      { id: 'machine', name: 'מכונת הקלפי', x: 20, y: 114, w: 32, h: 40, at: [48, 172],
+        look: () => solved('q3') ? 'מכונת הקלפי עובדת כמו שצריך: אדם אחד – קול אחד.' : 'מכונת קלפי ״חכמה״. היא מעשנת, מצפצפת ומדפיסה הודעות מוזרות.',
+        talk: () => 'אתם: ״שלום, מכונה.״ המכונה: ״ביפ.״ שיחה עמוקה.', use: () => openPuzzle('q3') },
+      { id: 'screen', name: 'הלוח האלקטרוני', x: 108, y: 14, w: 104, h: 46, at: [160, 160],
+        look: () => solved('q4') ? 'הלוח מציג נכון את נתוני הבחירות.' : 'הלוח האלקטרוני של המליאה מהבהב. חסרים בו נתונים, וגם קצת כבוד עצמי.',
+        use: () => openPuzzle('q4') },
+      { id: 'mk', name: 'ח״כ גדעון גלגל', npc: 'mk', x: 222, y: 172, dir: 1, at: [244, 176],
+        look: () => 'ח״כ גדעון גלגל מהאופוזיציה. מחזיק רקורד: נאום של שש שעות על חוק הפיתות.',
+        talk: () => talkMK(), take: () => 'חבר כנסת לא נכנס לתיק. יש לו חסינות. בעיקר מתיקים.' },
+      { id: 'journalist', name: 'העיתונאית עדי כותרת', npc: 'journalist', x: 42, y: 66, dir: 1, at: [70, 160], small: true,
+        look: () => 'העיתונאית עדי כותרת, ביציע העיתונאים. מקלידה מהר יותר ממה שחברי הכנסת מדברים.',
+        talk: () => talkJournalist() },
+      { id: 'coffee', name: 'מגש הקפה', x: 268, y: 126, w: 40, h: 16, at: [282, 168],
+        look: () => has('coffee') || ST.flags.clerkAwake ? 'מגש ריק. מישהו לקח את הקפה האחרון. (אתם.)' : 'מגש עם כוס קפה שחור מהמזנון. ריח של דיון לילי.',
+        take: () => { if (has('coffee') || ST.flags.clerkAwake) return 'אין יותר קפה. המזנון סגור עד הקריאה השלישית.'; addItem('coffee'); return 'לקחתם כוס קפה. אולי מישהו עייף יצטרך אותה.'; } },
+      { id: 'podium', name: 'דוכן הנואמים', x: 145, y: 92, w: 30, h: 28, at: [160, 160],
+        look: () => 'דוכן הנואמים. ממנו נישאו נאומים היסטוריים, וגם אחד שבו מישהו קרא בטעות רשימת קניות.',
+        use: () => 'אתם עולים לדוכן ואומרים: ״אדוני היושב ראש, כנסת נכבדה...״ ואז שוכחים מה רציתם לומר. בדיוק כמו בכנסת אמיתית.' },
+      { id: 'seats', name: 'מושבי חברי הכנסת', x: 70, y: 110, w: 180, h: 34, at: [160, 166],
+        look: () => '120 מושבים בצורת פרסה. בדיון לילי ממוצע תפוסים מהם בערך ארבעה.', take: () => 'לקחת מושב בכנסת? לשם כך צריך לעבור את אחוז החסימה.' }
+    ],
+    draw: (c, t) => { if (!has('coffee') && !ST.flags.clerkAwake) { px(c, 288, 128, 6, 6, '#fff'); px(c, 289, 129, 4, 2, '#5a2a10'); if (Math.floor(t * 2) % 2) px(c, 290, 124, 1, 3, '#aaa'); }
+      if (!solved('q3')) { if (Math.floor(t * 3) % 2) px(c, 26, 120, 4, 3, '#ff3333'); px(c, 38, 120, 4, 3, Math.floor(t * 2) % 2 ? '#33ff33' : '#116611'); const s = (t * 20) % 20; px(c, 34, 112 - s, 3, 3, 'rgba(200,200,200,.5)'); }
+      else { px(c, 26, 120, 18, 3, '#33ff33'); }
+      if (!solved('q4') && Math.floor(t * 4) % 2) px(c, 111, 17, 98, 40, 'rgba(255,0,0,.18)'); }
+  },
+  { id: 'gov', title: 'קריית הממשלה – חדר הממשלה', tune: ['explore', -2], bg: bgGov, floor: [150, 194], entry: [292, 180],
+    exit: { x: 22, y: 176, to: 3, ok: () => has('stampG'), no: 'מזכיר הממשלה: ״לא תצאו מכאן בלי חותמת. זה הנוהל. יש לנו נוהל גם לנהלים.״' },
+    hot: [
+      { id: 'minister', name: 'השר לענייני תיקים', npc: 'minister', x: 196, y: 172, dir: 1, at: [218, 176],
+        look: () => 'השר לענייני תיקים: ממונה על כל התיקים שאף אחד לא רצה. כרגע אוכל רוגלך.', talk: () => talkMinister(),
+        take: () => 'אתם מנסים להכניס שר לתיק. ״אני כבר בתוך תיק,״ הוא אומר. ״תיק השרים.״' },
+      { id: 'clerk', name: 'הפקיד הבכיר', npc: 'clerk', x: 254, y: 174, dir: 1, at: [236, 178],
+        look: () => ST.flags.clerkAwake ? 'הפקיד הבכיר. ער לגמרי, הודות לקפה של הכנסת. רועד קצת.' : 'פקיד בכיר שנרדם על הכיסא. מהכיס שלו מציץ מפתח של ארון התיקים.',
+        talk: () => ST.flags.clerkAwake ? (solved('q8') ? 'הפקיד: ״תודה על הסדר! אני חושב שאקח את השבוע חופש.״' : (openPuzzle('q8'), null)) : 'הפקיד, מתוך שינה: ״זזזז... רק עוד חמש דקות של חקיקת משנה... זזזז...״',
+        use: it => useOnClerk(it), take: () => 'הפקיד כבד מדי. וגם, הוא בקביעות.' },
+      { id: 'cabinet', name: 'ארון התיקים', x: 272, y: 98, w: 34, h: 62, at: [262, 176],
+        look: () => solved('q8') ? 'ארון מסודר להפליא. כל סמכות במגירה שלה.' : 'ארון תיקים נעול. בפנים: סמכויות מעורבבות של הכנסת ושל הממשלה.',
+        use: () => ST.flags.clerkAwake ? openPuzzle('q8') : 'הארון נעול. המפתח בכיס של הפקיד הישן. אולי משהו חזק יעיר אותו?' },
+      { id: 'wb', name: 'הלוח הלבן', x: 116, y: 22, w: 90, h: 54, at: [160, 162],
+        look: () => solved('q9') ? 'על הלוח: עיקרון הפרדת הרשויות, שלם ומסודר.' : 'לוח לבן עם חצאי משפטים על הפרדת הרשויות. מישהו ניגב אותו עם השרוול.',
+        use: () => openPuzzle('q9') },
+      { id: 'flag', name: 'דגל המדינה', x: 72, y: 18, w: 28, h: 30, at: [86, 160],
+        look: () => 'דגל ישראל: רקע לבן, שני פסים כחולים ומגן דוד באמצע. בהשראת הטלית.', take: () => 'הדגל נשאר כאן. אתם יכולים להצדיע לו, אם בא לכם.' },
+      { id: 'window', name: 'החלון', x: 16, y: 22, w: 44, h: 58, at: [40, 166],
+        look: () => 'נוף ירושלים: אבן, כיפות ועגורן אחד שעומד שם כבר שלוש קדנציות.' },
+      { id: 'table', name: 'שולחן הממשלה', x: 76, y: 104, w: 168, h: 36, at: [160, 160],
+        look: () => 'השולחן שעליו מתקבלות החלטות הממשלה. וגם הרבה פירורים.', take: () => 'השולחן לא ייכנס לתיק. ניסיתם. הוא ניסה בחזרה.' }
+    ],
+    draw: (c, t) => { if (!ST.flags.clerkAwake) { const z = Math.floor(t * 1.5) % 3; for (let i = 0; i <= z; i++) { px(c, 262 + i * 4, 140 - i * 6, 3, 1, '#fff'); px(c, 264 + i * 4, 141 - i * 6, 1, 1, '#fff'); px(c, 262 + i * 4, 142 - i * 6, 3, 1, '#fff'); } } }
+  },
+  { id: 'court', title: 'בית המשפט העליון', tune: ['explore', 3], bg: bgCourt, fg: fgCourt, floor: [150, 194], entry: [292, 180],
+    exit: { x: 22, y: 176, to: 4, ok: () => has('stampC') && (has('glasses') || ST.flags.glassesGiven), no: () => has('stampC') ? 'מזכירת בית המשפט: ״רגע! מישהו שכח משקפיים על המדף העליון בספרייה שמימין. אולי תיקחו אותם לבעליהם?״' : 'מזכירת בית המשפט: ״הדיון עוד לא הסתיים. קודם לעזור לכבוד השופטת ולחייל.״' },
+    hot: [
+      { id: 'soldier', name: 'טוראי ספק', npc: 'soldier', x: 48, y: 160, dir: -1, at: [80, 174],
+        look: () => 'טוראי ספק. יושב על ספסל ההמתנה ומגרד בראש. כנראה מתלבט.', talk: () => talkSoldier(),
+        take: () => 'החייל לא נכנס לתיק. הוא יוצא לרגילה רק ביום חמישי.' },
+      { id: 'judge', name: 'כבוד השופטת צדקיה', npc: 'judge', x: 160, y: 101, dir: -1, at: [160, 160],
+        look: () => 'כבוד השופטת צדקיה, שופטת בית המשפט העליון. אומרים שהיא קוראת פסקי דין בשביל הכיף.', talk: () => talkJudge(),
+        take: () => 'לא לוקחים שופטת. השופטים עצמאיים. מאוד עצמאיים.' },
+      { id: 'shelf', name: 'ספריית המשפט', x: 262, y: 58, w: 50, h: 96, at: [272, 174],
+        look: () => has('glasses') || ST.flags.glassesGiven ? 'אלפי ספרי משפט. ״פסקי דין, כרך 412: הנקמה.״' : 'ספרי משפט עבים. על המדף העליון מונחים זוג משקפיים עבים. כמו תחתית של בקבוק.',
+        take: () => { if (has('glasses') || ST.flags.glassesGiven) return 'אתם שולפים ספר: ״דיני עשיית עושר ולא במשפט״. מחזירים אותו מהר.'; addItem('glasses'); return 'לקחתם את המשקפיים. בפנים כתוב: ״להחזיר לד״ר גנזך, ארכיון המדינה״.'; } },
+      { id: 'scales', name: 'מאזני הצדק', x: 136, y: 20, w: 48, h: 28, at: [160, 160], look: () => 'מאזני הצדק. מאוזנים להפליא. רק תנשמו עליהם בזהירות.' },
+      { id: 'bench', name: 'דוכן השופטים', x: 104, y: 88, w: 112, h: 40, at: [160, 160], look: () => 'דוכן השופטים. מכאן בית המשפט העליון יושב גם כבג״ץ – בית המשפט הגבוה לצדק.' }
+    ],
+    draw: (c, t) => { if (!has('glasses') && !ST.flags.glassesGiven) { px(c, 280, 58, 4, 3, '#333'); px(c, 286, 58, 4, 3, '#333'); px(c, 281, 59, 2, 1, '#aaddff'); px(c, 287, 59, 2, 1, '#aaddff'); px(c, 284, 59, 2, 1, '#333'); } }
+  },
+  { id: 'archive', title: 'ארכיון המדינה', tune: ['title', -5], bg: bgArchive, floor: [150, 194], entry: [292, 180],
+    exit: null,
+    hot: [
+      { id: 'archivist', name: 'ד״ר גנזך, הארכיבר', npc: 'archivist', x: 96, y: 170, dir: 1, at: [120, 176],
+        look: () => ST.flags.glassesGiven ? 'ד״ר גנזך, עם המשקפיים. עכשיו הוא רואה הכול. אפילו את הכתם של הקפה.' : 'ד״ר גנזך, הארכיבר. בלי משקפיים הוא מדבר עם ארון כבר עשר דקות.',
+        talk: () => talkArchivist(), use: it => useOnArchivist(it), take: () => 'הארכיבר שייך לארכיון. יש לו אפילו מספר קטלוגי.' },
+      { id: 'vault', name: 'הכספת', x: 196, y: 40, w: 92, h: 100, at: [240, 172],
+        look: () => 'הכספת של ארכיון המדינה. בפנים שמורה מגילת העצמאות המקורית. על הדלת שלושה שקעים לחותמות, ומסך עם שאלה.',
+        use: () => useVault(), take: () => 'הכספת שוקלת שלוש טונות. גם עם הקפה של הכנסת – לא.' },
+      { id: 'shelves', name: 'מדפי הארכיון', x: 6, y: 20, w: 172, h: 104, at: [90, 160],
+        look: () => 'אלפי קופסאות: פרוטוקולים, מכתבים ומסמכים מתולדות המדינה. על אחת כתוב ״לא לפתוח עד 2048״.' },
+      { id: 'paper', name: 'גזיר העיתון', x: 62, y: 124, w: 20, h: 10, at: [80, 172],
+        look: () => ST.flags.glassesGiven ? 'גזיר עיתון על שר שהתקשר לשופטת. ד״ר גנזך רוצה להראות לכם משהו.' : 'גזיר עיתון. האותיות קטנות מדי. אפילו לכם.' }
+    ],
+    draw: (c, t) => { if (ST.flags.vaultOpen) { c.fillStyle = 'rgba(255,240,160,' + (.25 + .1 * Math.sin(t * 4)) + ')'; c.fillRect(214, 62, 56, 56); px(c, 232, 80, 20, 20, '#f0e0b0'); px(c, 230, 78, 24, 3, '#c8a060'); px(c, 230, 99, 24, 3, '#c8a060'); } }
+  }
+];
+
+/* =====================================================================
+   שיחות ועלילה
+   ===================================================================== */
+function talkGuard() {
+  if (!solved('q1')) return say([['השומר ששון', 'עצור! מי בא? ...אה, תלמיד בסיור. בכניסה לכנסת יש סיסמה, והיא משתנה כל יום.'], ['השומר ששון', 'היום הסיסמה היא שאלה מהכרזת העצמאות. ענו נכון, ואני אולי אפתח את המחסום.']], () => openPuzzle('q1'));
+  if (!solved('q2')) return say([['השומר ששון', 'הסיסמה נכונה, אבל לוח התערוכה ליד המנורה עדיין מבולגן. סדרו אותו ואתן לכם תג מבקר. הוגן, לא?']]);
+  if (!has('tag')) { giveTag(); return; }
+  say([['השומר ששון', rnd(['יש לכם תג. קדימה, לכנסת – משמאל. ואל תגעו בכפתור האדום. אין כפתור אדום. אבל בכל זאת.', 'בהצלחה בפנים. אם מישהו מתחיל לנאום, תתכופפו.'])]]);
+}
+function giveTag() {
+  say([['השומר ששון', 'גם הסיסמה וגם הלוח! בבקשה, תג מבקר. הכניסה לכנסת – בצד שמאל של המסך.']], () => { addItem('tag'); objective(); });
+}
+function talkPigeon() {
+  ST.pigeon++; checkAch();
+  const tips = ['קורו! אני פרופ׳ יונה. אם אתם תקועים, לחצו על 💡 למעלה. ובתוך חידה יש כפתור ״רמז״ – הוא עולה קצת נקודות, אבל לא את הכבוד.',
+    'קורו־קורו. טיפ: לחצו על דמויות וחפצים ובחרו ״הסתכל״. לפעמים התשובה מסתתרת בתיאור.',
+    'בשאלות פתוחות כמו בבגרות: ציון, הצגה, הסבר. ופירורים. בעיקר פירורים.',
+    'אני לא יונת שלום. אני יונת שלטון החוק. יש הבדל: אני מקפידה על תמרורים.'];
+  say([['פרופ׳ יונה', tips[(ST.pigeon - 1) % tips.length]]]);
+}
+function talkMK() {
+  if (solved('q5')) return say([['ח״כ גדעון גלגל', rnd(['61 ומועמד חלופי... יש לי כבר ארבעה. ועוד בן דוד שאולי יצטרף.', 'אל תספרו לאף אחד, אבל לפעמים גם אני מצביע בעד הממשלה. בטעות.'])]]);
+  say([['ח״כ גדעון גלגל', 'אני חבר כנסת מהאופוזיציה, ואני רוצה להפיל את הממשלה! רק ששכחתי איך.'], ['ח״כ גדעון גלגל', 'ניסיתי לנאום שש שעות ברצף. הממשלה לא נפלה. רק אני נרדמתי.']], () => openPuzzle('q5'));
+}
+function talkJournalist() {
+  if (solved('q6')) return say([['עדי כותרת', 'הכתבה כבר באוויר! קיבלתי שלוש תגובות. שתיים מאמא שלי.']]);
+  say([['עדי כותרת', 'אני עיתונאית. אני מפקחת על השלטון כל יום: כתבות, תחקירים ושאלות מעצבנות במסדרון.'], ['עדי כותרת', 'זה פיקוח חוץ־מוסדי – אף חוק לא הסמיך אותי. אבל בכתבה חסר לי הסוג השני של הפיקוח. תעזרו?']], () => openPuzzle('q6'));
+}
+function talkMinister() {
+  if (!solved('q7')) return say([['השר לענייני תיקים', 'שלום! אני השר לענייני תיקים. בישיבה האחרונה הממשלה החליטה לייקר את הדלק, ואני הצבעתי נגד.']], () => openPuzzle('q7'));
+  if (!solved('q8') && !ST.flags.clerkAwake) return say([['השר לענייני תיקים', 'הפקיד שלי נרדם, ובלעדיו אי אפשר לפתוח את ארון התיקים. נראה שהוא צריך משהו חזק. אולי ממזנון הכנסת?']]);
+  if (!solved('q8')) return say([['השר לענייני תיקים', 'הפקיד ער! עכשיו רק צריך לסדר את ארון התיקים.']]);
+  if (!solved('q9')) return say([['השר לענייני תיקים', 'ותראו את הלוח הלבן... מישהו ניגב אותו בשרוול. אולי אני. השלימו אותו?']]);
+  say([['השר לענייני תיקים', 'החותמת אצלכם. המשיכו לבית המשפט העליון – משמאל. ובבקשה, בלי ערעורים.']]);
+}
+function useOnClerk(it) {
+  if (ST.flags.clerkAwake) return 'הפקיד כבר ער. עוד קפה והוא יתחיל לחוקק לבד.';
+  if (it === 'coffee' || (!it && has('coffee'))) {
+    removeItem('coffee'); ST.flags.clerkAwake = true; save(); SFX.good();
+    say([['', 'אתם מקרבים את כוס הקפה של הכנסת לאף של הפקיד...'], ['הפקיד הבכיר', 'הא?! מה?! אני ער! אני מאשר! כלומר... שלום. מי אתם?'], ['הפקיד הבכיר', 'ארון התיקים? כל הסמכויות התערבבו שם. בואו נמיין אותן.']], () => openPuzzle('q8'));
+    return null;
+  }
+  if (it) return 'אתם מנפנפים ב' + ITEMS[it].name + ' מול הפקיד. הוא נוחר בנימוס.';
+  return 'צריך משהו כדי להעיר אותו. משהו חזק, חם ושחור. לא, לא מעיל של שופט.';
+}
+function talkSoldier() {
+  if (solved('q10')) return say([['טוראי ספק', 'דגל שחור – חובה לסרב. ואם זה רק לא חוקי – מבצעים ומתלוננים. נכון? כן. נכון.']]);
+  say([['טוראי ספק', 'באתי לבית המשפט כי יש לי שאלה מהטירונות שלא נותנת לי לישון.'], ['טוראי ספק', 'המפקד שאל אותנו בתרגיל: ״ומה תעשו אם אתן לכם פקודה מטורפת?״ ואני... אני רק אמרתי ״כן המפקד״.']], () => openPuzzle('q10'));
+}
+function talkJudge() {
+  if (solved('q11')) return say([['כבוד השופטת צדקיה', 'העוזר המשפטי החדש שלי! אל תשכחו: ארבעה תנאים, כולם יחד.']]);
+  say([['כבוד השופטת צדקיה', 'בית המשפט העליון, בשבתו כבג״ץ. לפנינו עתירה נגד חוק שפוגע בזכות לחירות.'], ['כבוד השופטת צדקיה', 'אני צריכה עוזר משפטי. ראיון העבודה מתחיל עכשיו.']], () => openPuzzle('q11'));
+}
+function talkArchivist() {
+  if (!ST.flags.glassesGiven) {
+    if (has('glasses')) return useOnArchivist('glasses');
+    return say([['ד״ר גנזך', 'מי שם? ארון? לא, אתה לא ארון... אוי, איפה המשקפיים שלי? השארתי אותם כשקראתי פסקי דין בבית המשפט העליון.']]);
+  }
+  if (!solved('q12')) return askQ12();
+  say([['ד״ר גנזך', 'הכספת מחכה לכם. לחצו עליה ובחרו ״השתמש״.']]);
+}
+function useOnArchivist(it) {
+  if (ST.flags.glassesGiven) return 'ד״ר גנזך: ״תודה, יש לי כבר משקפיים. ואת זה (' + (it ? ITEMS[it].name : 'כלום') + ') אני לא צריך.״';
+  if (it === 'glasses' || (!it && has('glasses'))) {
+    removeItem('glasses'); ST.flags.glassesGiven = true; save(); SFX.good();
+    say([['ד״ר גנזך', 'המשקפיים שלי! אני רואה! אני רואה... שאני מדבר עם ארון. תודה!']], () => askQ12());
+    return null;
+  }
+  if (it) return 'ד״ר גנזך ממשש את ' + ITEMS[it].name + ': ״זה לא משקפיים. נראה לי.״';
+  return 'ד״ר גנזך: ״בלי משקפיים אני לא מזהה כלום. אפילו לא את עצמי במראה.״';
+}
+function askQ12() {
+  const stamps = ['stampK', 'stampG', 'stampC'].filter(has).length;
+  say([['ד״ר גנזך', 'שלוש חותמות! הכנסת, הממשלה ובית המשפט העליון. מצוין.'], ['ד״ר גנזך', 'אבל המנעול של הכספת מבקש גם תשובה לשאלת בגרות! מי בנה את הכספת הזאת? כנראה מורה לאזרחות.'], ['ד״ר גנזך', 'הנה גזיר עיתון מהארכיון. קראו אותו וענו.']], () => openPuzzle('q12'));
+  return stamps;
+}
+function useVault() {
+  if (!solved('q12')) return 'המסך על הכספת מהבהב: ״הכניסו שלוש חותמות וענו על שאלת הבגרות.״ אולי כדאי לדבר קודם עם ד״ר גנזך.';
+  if (ST.flags.vaultOpen) return 'הכספת פתוחה. המגילה כבר אצלכם.';
+  ST.flags.vaultOpen = true; SFX.door(); save();
+  say([['', 'אתם מכניסים את שלוש החותמות לשקעים: הכנסת... הממשלה... בית המשפט העליון...'], ['', 'קליק. קלאנק. קלונק! דלת הכספת נפתחת לאט, ואור זהוב ממלא את הארכיון.'],
+    ['ד״ר גנזך', 'מגילת העצמאות – בטוחה ושלמה! ״מדינת ישראל... תקיים שוויון זכויות חברתי ומדיני גמור לכל אזרחיה בלי הבדל דת, גזע ומין.״ איזה מסמך!'],
+    ['ד״ר גנזך', 'בזכותכם המגילה תהיה מוכנה לטקס. אתם מוזמנים לצפות בזיקוקים!']], () => { addItem('scroll'); setTimeout(endGame, 600); });
+  return null;
+}
+
+/* =====================================================================
+   מנוע: שחקן, הליכה, לחיצות
+   ===================================================================== */
+let player = { x: 292, y: 178, tx: 292, ty: 178, dir: -1, walking: false, onArrive: null, hidden: false };
+let curScene = SCENES[0];
+let hover = null, selItem = null, inputLock = false, mode = 'title', tNow = 0;
+const blinkAt = {};
+
+function npcRect(h) { if (h.npc) { const sit = NPC[h.npc].o.sit; return { x: h.x - 7, y: h.y - (sit ? 30 : 33), w: 14, h: sit ? 30 : 33 }; } return { x: h.x, y: h.y, w: h.w, h: h.h }; }
+function hitTest(x, y, extra = 0) {
+  const list = curScene.hot.slice().sort((a, b) => (b.small ? 1 : 0) - (a.small ? 1 : 0) || (b.npc ? 1 : 0) - (a.npc ? 1 : 0));
+  for (const h of list) { const r = npcRect(h), pad = (h.small ? 4 : 1) + extra; if (x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad) return h; }
+  if (curScene.exit && x < 20 && y > 60) return { id: '_exit', name: curScene.exit.ok() ? '← יציאה' : '← יציאה (נעולה)', exit: true };
+  return null;
+}
+function toCanvas(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+function walkTo(x, y, cb) {
+  const [f0, f1] = curScene.floor;
+  player.tx = clamp(x, 10, 310); player.ty = clamp(y, f0, f1); player.onArrive = cb || null;
+  player.walking = Math.hypot(player.tx - player.x, player.ty - player.y) > 1.5;
+  if (!player.walking && cb) { player.onArrive = null; cb(); }
+}
+cv.addEventListener('pointermove', e => {
+  if (mode !== 'play') return;
+  const [x, y] = toCanvas(e); const h = hitTest(x, y); hover = h;
+  const l = $('#hoverLbl');
+  if (h) { l.textContent = (selItem ? 'השתמשו ב' + ITEMS[selItem].name + ' על ' : '') + h.name; l.style.display = 'block'; } else if (selItem) { l.textContent = 'השתמשו ב' + ITEMS[selItem].name + ' על...'; l.style.display = 'block'; } else l.style.display = 'none';
+  cv.style.cursor = h ? 'pointer' : 'crosshair';
+});
+cv.addEventListener('pointerleave', () => { $('#hoverLbl').style.display = 'none'; });
+cv.addEventListener('pointerdown', e => {
+  initAudio();
+  if (mode === 'cut') { advanceDialog(); return; }
+  if (mode !== 'play' || inputLock) return;
+  if (dlgBusy()) { advanceDialog(); return; }
+  hideVerbs();
+  const [x, y] = toCanvas(e); const h = hitTest(x, y, e.pointerType === 'touch' ? 6 : 0);
+  if (h && h.exit) { const ex = curScene.exit; walkTo(ex.x, ex.y, () => tryExit()); return; }
+  if (h && selItem) { const it = selItem; deselect(); doVerb(h, 'use', it); return; }
+  if (h) { showVerbs(h, e); return; }
+  if (selItem) { deselect(); }
+  walkTo(x, y);
+});
+function tryExit() {
+  const ex = curScene.exit;
+  if (!ex.ok()) { say([['', typeof ex.no === 'function' ? ex.no() : ex.no]]); SFX.bad(); return; }
+  SFX.door(); goScene(ex.to);
+}
+function goScene(i, first) {
+  inputLock = true; $('#fade').classList.add('on');
+  setTimeout(() => {
+    ST.scene = i; curScene = SCENES[i];
+    const e = curScene.entry; player.x = player.tx = e[0]; player.y = player.ty = e[1]; player.walking = false; player.dir = -1;
+    ST.x = player.x; ST.y = player.y; save();
+    playTune(curScene.tune[0], curScene.tune[1]);
+    $('#fade').classList.remove('on'); inputLock = false;
+    objective();
+    if (!first) { toast('📍', curScene.title); onEnterScene(i); }
+  }, 380);
+}
+function onEnterScene(i) {
+  const intro = {
+    1: [['', 'אולם המליאה של הכנסת. 120 מושבים, מסך ענק, ועיתונאית ביציע שמקלידה כמו מכונת ירייה.'], ['', 'כדי לקבל את חותמת הכנסת, עזרו לכל מי שכאן: המכונה, הלוח, חבר הכנסת והעיתונאית.']],
+    2: [['', 'קריית הממשלה. חדר ישיבות הממשלה מריח מקפה ומהחלטות.'], ['', 'כדי לקבל את חותמת הממשלה: עזרו לשר, סדרו את ארון התיקים והשלימו את הלוח.']],
+    3: [['', 'בית המשפט העליון. אבן ירושלמית, אור מהתקרה ושקט מכובד. שומעים רק דף שמתהפך.'], ['', 'כדי לקבל את חותמת בית המשפט: עזרו לחייל ולשופטת.']],
+    4: [['', 'ארכיון המדינה. שורות של קופסאות, ריח של נייר ישן, וכספת ענקית.'], ['ד״ר גנזך', 'מי שם? ...אתם הבאתם את החותמות? אני לא רואה כלום בלי המשקפיים שלי!']]
+  }[i];
+  if (intro) say(intro);
+}
+
+/* verb menu */
+function showVerbs(h, e) {
+  const v = $('#verbs');
+  const opts = [['look', '👁 הסתכל'], ['talk', '💬 דבר'], ['take', '✋ קח'], ['use', '⚙ השתמש']];
+  v.innerHTML = '<div class="vt">' + esc(h.name) + '</div><div class="vg">' + opts.map(o => '<button data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+  v.style.display = 'block';
+  const sr = $('#stage').getBoundingClientRect();
+  let lx = e.clientX - sr.left - v.offsetWidth / 2, ly = e.clientY - sr.top - v.offsetHeight - 8;
+  if (ly < 4) ly = e.clientY - sr.top + 12;
+  lx = clamp(lx, 4, sr.width - v.offsetWidth - 4); ly = clamp(ly, 4, sr.height - v.offsetHeight - 4);
+  v.style.left = lx + 'px'; v.style.top = ly + 'px';
+  v.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); SFX.blip(); hideVerbs(); doVerb(h, b.dataset.v); });
+}
+function hideVerbs() { $('#verbs').style.display = 'none'; }
+function doVerb(h, verb, item) {
+  const at = h.at || [h.x, curScene.floor[0] + 10];
+  walkTo(at[0], at[1], () => {
+    if (h.npc || h.x !== undefined) { const cx = h.npc ? h.x : h.x + (h.w || 0) / 2; player.dir = cx > player.x ? 1 : -1; }
+    if (verb === 'look' && !ST.looked.includes(curScene.id + '/' + h.id)) { ST.looked.push(curScene.id + '/' + h.id); checkAch(); save(); }
+    let r;
+    const fn = h[verb];
+    if (fn) r = fn(item);
+    else if (verb === 'look') r = sayFor(LOOK_DEF, h.name);
+    else if (verb === 'talk') r = sayFor(TALK_DEF, h.name);
+    else if (verb === 'take') r = sayFor(TAKE_DEF, h.name);
+    else r = item ? ('אתם משתמשים ב' + ITEMS[item].name + ' על ' + h.name + '. ' + rnd(['שום דבר לא קורה.', 'לא נראה ש' + h.name + ' מתרשם.', 'רעיון יצירתי. לא עובד, אבל יצירתי.'])) : sayFor(USE_DEF, h.name);
+    if (typeof r === 'string') say([['', r]]);
+  });
+}
+
+/* =====================================================================
+   חלון הדיאלוג – טקסט מופיע בהדרגה
+   ===================================================================== */
+let dq = [], dTyping = false, dFull = '', dShown = 0, dTimer = null, dCb = null;
+function say(lines, cb) {
+  dq = lines.slice(); dCb = cb || null; nextLine(); return null;
+}
+function nextLine() {
+  clearInterval(dTimer);
+  if (!dq.length) { $('#dlgMore').style.display = 'none'; const cb = dCb; dCb = null; if (cb) cb(); return; }
+  const [who, txt] = dq.shift();
+  $('#dlgWho').textContent = who ? who + ':' : '';
+  dFull = txt; dShown = 0; dTyping = true; $('#dlgTxt').textContent = '';
+  $('#dlgMore').style.display = 'none';
+  narrate((who ? who + ': ' : '') + txt);
+  dTimer = setInterval(() => {
+    dShown += 1; $('#dlgTxt').textContent = dFull.slice(0, dShown);
+    if (dShown % 3 === 0 && AC && !muted) tone(1200 + Math.random() * 300, AC.currentTime, .015, 'square', .02);
+    if (dShown >= dFull.length) { clearInterval(dTimer); dTyping = false; if (dq.length || dCb) $('#dlgMore').style.display = 'inline'; }
+  }, 26);
+}
+function dlgBusy() { return dTyping || dq.length > 0 || !!dCb; }
+function advanceDialog() {
+  if (dTyping) { clearInterval(dTimer); dTyping = false; $('#dlgTxt').textContent = dFull; if (dq.length || dCb) $('#dlgMore').style.display = 'inline'; return; }
+  if (dq.length || dCb) { stopNarration(); nextLine(); }
+}
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlgSay') return; initAudio(); advanceDialog(); });
+$('#dlgSay').addEventListener('click', e => { e.stopPropagation(); initAudio(); narrate(lastLine, false); });
+
+/* =====================================================================
+   התיק
+   ===================================================================== */
+function iconCanvas(it) { const [c, x] = mkCanvas(16, 16); ITEMS[it].draw(x); return c; }
+function renderBag(newIt) {
+  const box = $('#items'); box.innerHTML = '';
+  ST.inv.forEach(it => {
+    const d = document.createElement('div'); d.className = 'item' + (it === selItem ? ' sel' : '') + (it === newIt ? ' new' : ''); d.title = ITEMS[it].name;
+    d.appendChild(iconCanvas(it));
+    d.onclick = () => { initAudio(); SFX.blip(); if (it === 'hintbook') { showHintBook(); return; }
+      if (selItem === it) { deselect(); return; }
+      selItem = it; renderBag(); $('#selInfo').textContent = '✋ ' + ITEMS[it].name + ' – לחצו על דמות או חפץ כדי להשתמש. לחיצה נוספת מבטלת.';
+      say([['', ITEMS[it].name + ': ' + ITEMS[it].desc]]); };
+    box.appendChild(d);
+  });
+  const st = ['stampK', 'stampG', 'stampC'];
+  $('#stampsHud').textContent = (has('tag') ? '🎫' : '⬜') + st.map(s => has(s) ? '🟣' : '⚪').join('');
+}
+function deselect() { selItem = null; $('#selInfo').textContent = ''; renderBag(); }
+
+/* =====================================================================
+   משימה נוכחית, רמזי ניווט
+   ===================================================================== */
+function objectiveText() {
+  if (ST.done) return 'המשחק הושלם! אפשר לשחק שוב ולשפר את הניקוד.';
+  switch (ST.scene) {
+    case 0: if (!solved('q1')) return 'דברו עם השומר ששון ליד המחסום (משמאל).';
+      if (!solved('q2')) return 'סדרו את לוח התערוכה שבאמצע הרחבה.';
+      if (!has('tag')) return 'חזרו לשומר וקבלו תג מבקר.';
+      return 'היכנסו לכנסת – לכו לקצה השמאלי של המסך.';
+    case 1: { const left = ['q3', 'q4', 'q5', 'q6'].filter(q => !solved(q)).map(q => ({ q3: 'מכונת הקלפי', q4: 'הלוח האלקטרוני', q5: 'חבר הכנסת', q6: 'העיתונאית ביציע' }[q]));
+      return left.length ? 'עזרו במליאה: ' + left.join(', ') + '.' + (has('coffee') ? '' : ' ואל תשכחו את הקפה שעל המגש.') : (has('coffee') || ST.flags.clerkAwake ? 'קיבלתם את חותמת הכנסת. צאו משמאל לקריית הממשלה.' : 'קחו את הקפה מהמגש שמימין, ואז צאו משמאל לקריית הממשלה.'); }
+    case 2: if (!solved('q7')) return 'דברו עם השר לענייני תיקים.';
+      if (!solved('q8')) return ST.flags.clerkAwake ? 'סדרו את ארון התיקים בעזרת הפקיד.' : 'העירו את הפקיד הישן (אולי בעזרת משהו מהכנסת?) כדי לפתוח את ארון התיקים.';
+      if (!solved('q9')) return 'השלימו את הלוח הלבן.';
+      return 'צאו משמאל לבית המשפט העליון.';
+    case 3: { const left = ['q10', 'q11'].filter(q => !solved(q)).map(q => ({ q10: 'חייל שעל הספסל', q11: 'שופטת' }[q]));
+      if (left.length) return 'עזרו ל' + left.join(' ול') + '.' + (has('glasses') || ST.flags.glassesGiven ? '' : ' ושימו לב לספרייה...');
+      return has('glasses') || ST.flags.glassesGiven ? 'צאו משמאל לארכיון המדינה.' : 'לפני שיוצאים – חפשו משהו בספרייה שמימין. מישהו בארכיון יצטרך אותו.'; }
+    case 4: if (!ST.flags.glassesGiven) return has('glasses') ? 'תנו לד״ר גנזך את המשקפיים (בחרו אותם בתיק ולחצו עליו).' : 'לד״ר גנזך חסרים משקפיים. אולי נשארו בבית המשפט העליון?';
+      if (!solved('q12')) return 'דברו עם ד״ר גנזך וענו על שאלת הכספת.';
+      return 'פתחו את הכספת: לחצו עליה ובחרו ״השתמש״.';
+  }
+  return '';
+}
+function objective() { $('#objective').textContent = '🎯 משימה: ' + objectiveText(); }
+function showHintBook() {
+  const t = objectiveText();
+  modal('💡 ספר הרמזים', '<p style="font-size:18px;font-weight:700">' + esc(t) + '</p><div class="note">טיפים: לחצו על דמויות וחפצים ובחרו פעולה. בחרו חפץ בתיק ואז לחצו על דמות כדי להשתמש בו. בכל חידה יש כפתור ״רמז״ (עולה 25 נקודות מהחידה, אבל לא מוריד את הניקוד שכבר צברתם).</div>');
+  narrate(t);
+}
+
+/* =====================================================================
+   חידות – ממשק
+   ===================================================================== */
+let CUR = null;
+function faceCanvas(kind) {
+  const c = $('#pzFace'), x = c.getContext('2d'); x.clearRect(0, 0, 16, 16);
+  if (NPC[kind]) { x.save(); x.translate(0, 0); const o = Object.assign({}, NPC[kind].o, { sit: false }); person(x, 8, 33, o, 0, false, 1); x.restore(); return; }
+  const m = { machine: () => { px(x, 2, 2, 12, 12, '#777'); px(x, 4, 4, 8, 4, '#223'); px(x, 4, 10, 3, 2, '#f33'); px(x, 9, 10, 3, 2, '#3f3'); },
+    screen: () => { px(x, 1, 3, 14, 10, '#111'); for (let i = 0; i < 12; i++) px(x, 3 + (i % 4) * 3, 5 + Math.floor(i / 4) * 2, 2, 1, i < 7 ? '#3d5' : '#d33'); },
+    board: () => { px(x, 1, 2, 14, 10, '#888'); px(x, 2, 3, 12, 8, '#fff'); px(x, 3, 5, 8, 1, '#33c'); px(x, 3, 8, 6, 1, '#c33'); px(x, 7, 12, 2, 3, '#555'); },
+    cabinet: () => { px(x, 3, 1, 10, 14, '#7a8088'); for (let i = 0; i < 3; i++) { px(x, 4, 2 + i * 4, 8, 3, '#8a9098'); px(x, 7, 3 + i * 4, 2, 1, '#333'); } } };
+  (m[kind] || m.board)();
+}
+function openPuzzle(id) {
+  const q = Q[id]; if (!q) return null;
+  if (solved(id)) { say([['', 'את החידה הזאת כבר פתרתם. ' + rnd(['אין צורך לפתור פעמיים – גם לא בכנסת.', 'ייתכן שאתם גאונים.'])]]); return null; }
+  hideVerbs(); mode = 'puzzle';
+  CUR = { id, q, tries: 0, hints: 0, state: {} };
+  $('#pzNum').textContent = 'חידה ' + q.n + ' מתוך 12';
+  $('#pzType').textContent = q.label;
+  $('#pzWho').textContent = q.who;
+  faceCanvas(q.face);
+  $('#pzTask').textContent = q.task;
+  $('#pzQ').textContent = q.q;
+  const pa = $('#pzPassage'); if (q.passage) { pa.style.display = 'block'; pa.textContent = q.passage; } else pa.style.display = 'none';
+  $('#pzFb').className = 'fb'; $('#pzFb').innerHTML = '';
+  $('#pzDone').style.display = 'none'; $('#pzBtns').style.display = 'flex';
+  $('#pzModel').style.display = 'none';
+  $('#pzCheck').style.display = q.type === 'mc' ? 'none' : '';
+  updateHintBtn(); updateStars();
+  const b = $('#pzBody'); b.innerHTML = '';
+  ({ mc: buildMC, multi: buildMulti, order: buildOrder, fill: buildFill, sort: buildSort, open: buildOpen })[q.type](b, q);
+  $('#pz').classList.add('on'); $('#pz').scrollTop = 0;
+  narrate(q.voice);
+  return null;
+}
+function puzzlePts() { const c = CUR; return Math.max(30, 100 - 25 * c.hints - 15 * c.tries); }
+function updateStars() { const p = puzzlePts(); $('#pzStars').textContent = '★'.repeat(p >= 100 ? 3 : p >= 70 ? 2 : 1) + '☆'.repeat(3 - (p >= 100 ? 3 : p >= 70 ? 2 : 1)) + ' ' + p; }
+function updateHintBtn() { const n = CUR.q.hints.length - CUR.hints; const b = $('#pzHint'); b.disabled = n <= 0; b.textContent = n > 0 ? '💡 רמז · נותרו ' + n + ' · עולה 25 נק׳' : '💡 אין עוד רמזים'; }
+function fb(cls, html, speak) { const f = $('#pzFb'); f.className = 'fb'; void f.offsetWidth; f.className = 'fb on ' + cls; f.innerHTML = html; if (speak) narrate(speak); }
+function wrong(msg) {
+  CUR.tries++; ST.wrongs++; SFX.bad();
+  if (ST.streak > 0) { msg += ' <br><small>🔥 הרצף נשבר – אבל אפשר להתחיל חדש!</small>'; ST.streak = 0; hud(); }
+  fb('bad', '❌ ' + msg, cleanTxt(msg.replace(/<br>.*$/, '')));
+  updateStars();
+  if (CUR.q.type === 'open' && CUR.tries >= 2) $('#pzModel').style.display = '';
+}
+$('#pzHint').onclick = () => {
+  if (CUR.hints >= CUR.q.hints.length) return;
+  const h = CUR.q.hints[CUR.hints++]; ST.hintsUsed++; SFX.hint();
+  fb('hint', '💡 רמז ' + CUR.hints + ': ' + esc(h), h); updateHintBtn(); updateStars(); save();
+};
+$('#pzSay').onclick = () => { initAudio(); narrate(lastLine || CUR.q.voice, false); };
+$('#pzClose').onclick = () => { closePuzzle(); say([['', 'החידה מחכה לכם. חזרו אליה מתי שתרצו.']]); };
+$('#pzCheck').onclick = () => { SFX.blip(); CUR.check(); };
+$('#pzModel').onclick = () => {
+  const q = CUR.q; CUR.usedModel = true;
+  fb('hint', '📜 תשובה לדוגמה: ' + esc(q.model) + '<br><small>קראו אותה היטב – בבגרות תצטרכו לנסח כזו בעצמכם.</small>', q.model);
+  setTimeout(() => success(true), 400);
+};
+function closePuzzle() { $('#pz').classList.remove('on'); mode = 'play'; CUR = null; stopNarration(); }
+
+/* בחירה */
+function buildMC(b, q) {
+  const box = document.createElement('div'); box.className = 'opts';
+  q.opts.forEach((o, i) => {
+    const bt = document.createElement('button'); bt.className = 'opt'; bt.innerHTML = '<span class="k">' + 'אבגדהוז'[i] + '</span><span>' + esc(o.t) + '</span>';
+    bt.onclick = () => { if (CUR.locked) return; if (o.ok) { bt.classList.add('good'); success(); } else { bt.classList.add('bad'); wrong(esc(o.fb)); } };
+    box.appendChild(bt);
+  });
+  b.appendChild(box); CUR.check = () => {};
+}
+/* בחירה מרובה */
+function buildMulti(b, q) {
+  const box = document.createElement('div'); box.className = 'opts'; const sel = new Set();
+  q.opts.forEach((o, i) => {
+    const bt = document.createElement('button'); bt.className = 'opt';
+    const draw = () => { bt.innerHTML = '<span class="box">' + (sel.has(i) ? '✔' : '') + '</span><span>' + esc(o.t) + '</span>'; bt.classList.toggle('chk', sel.has(i)); };
+    bt.onclick = () => { if (CUR.locked) return; sel.has(i) ? sel.delete(i) : sel.add(i); SFX.blip(); draw(); }; draw(); box.appendChild(bt);
+  });
+  b.appendChild(box);
+  CUR.check = () => {
+    const need = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0);
+    const hit = need.filter(i => sel.has(i)).length, extra = [...sel].filter(i => !q.opts[i].ok).length;
+    if (hit === need.length && !extra) { [...box.children].forEach((c, i) => q.opts[i].ok && c.classList.add('good')); success(); return; }
+    wrong('סימנתם ' + hit + ' מתוך ' + need.length + ' התנאים' + (extra ? (extra === 1 ? ', ועוד סימון מיותר אחד' : ', ועוד ' + extra + ' סימונים מיותרים') : '') + '. ' + rnd(['השופטת מרימה גבה אחת. אצל שופטת זה הרבה.', 'השופטת רושמת משהו בפנקס. זה לא נראה טוב.', '״הערעור נדחה,״ אומרת השופטת. ״אבל אפשר לנסות שוב.״']));
+  };
+}
+/* סידור */
+function buildOrder(b, q) {
+  let ord = q.start.slice();
+  const box = document.createElement('div'); box.className = 'opts';
+  const draw = moved => {
+    box.innerHTML = '';
+    ord.forEach((it, pos) => {
+      const r = document.createElement('div'); r.className = 'ord' + (pos === moved ? ' moved' : '');
+      r.innerHTML = '<span class="n">' + (pos + 1) + '</span><span class="t">' + esc(q.items[it]) + '</span>';
+      const up = document.createElement('button'); up.textContent = '▲'; up.title = 'הזיזו למעלה (מוקדם יותר)'; up.disabled = pos === 0;
+      const dn = document.createElement('button'); dn.textContent = '▼'; dn.title = 'הזיזו למטה (מאוחר יותר)'; dn.disabled = pos === ord.length - 1;
+      up.onclick = () => { if (CUR.locked) return; [ord[pos - 1], ord[pos]] = [ord[pos], ord[pos - 1]]; SFX.blip(); draw(pos - 1); };
+      dn.onclick = () => { if (CUR.locked) return; [ord[pos + 1], ord[pos]] = [ord[pos], ord[pos + 1]]; SFX.blip(); draw(pos + 1); };
+      r.append(up, dn); box.appendChild(r);
+    });
+  };
+  draw(); b.appendChild(box);
+  CUR.check = () => {
+    const ok = ord.filter((it, i) => it === i).length;
+    if (ok === ord.length) { [...box.children].forEach(c => c.classList.add('ok')); success(); return; }
+    [...box.children].forEach((c, i) => c.classList.toggle('ok', ord[i] === i));
+    wrong(ok + ' מתוך ' + ord.length + ' שלטים במקום הנכון (מסומנים בירוק). ' + rnd(['היונה על המנורה צוחקת. בשקט, אבל צוחקת.', 'היסטוריון חולף נאנח עמוקות.', 'כמעט! ההיסטוריה סבלנית. בערך.']));
+  };
+}
+/* השלמה */
+function buildFill(b, q) {
+  const slots = [], fill = document.createElement('div'); fill.className = 'fill';
+  q.parts.forEach(p => {
+    if (typeof p === 'string') fill.appendChild(document.createTextNode(p));
+    else { const s = document.createElement('span'); s.className = 'slot'; s.dataset.i = slots.length; slots.push({ el: s, ans: p, val: null }); s.textContent = ' ? '; fill.appendChild(s); }
+  });
+  const bank = document.createElement('div'); bank.className = 'bank';
+  let cur = 0;
+  const words = q.bank.map(w => { const bt = document.createElement('button'); bt.className = 'word'; bt.textContent = w; bank.appendChild(bt); return bt; });
+  const refresh = () => {
+    slots.forEach((s, i) => { s.el.textContent = s.val ? s.val : ' ? '; s.el.classList.toggle('cur', i === cur); s.el.classList.remove('ok', 'no'); });
+    words.forEach(w => w.classList.toggle('used', slots.some(s => s.val === w.textContent)));
+  };
+  slots.forEach((s, i) => s.el.onclick = () => { if (CUR.locked) return; if (s.val) { s.val = null; } cur = i; SFX.blip(); refresh(); });
+  words.forEach(w => w.onclick = () => {
+    if (CUR.locked) return;
+    if (cur < 0 || slots[cur].val) cur = slots.findIndex(s => !s.val);
+    if (cur < 0) return;
+    slots[cur].val = w.textContent; SFX.blip();
+    cur = slots.findIndex(s => !s.val); refresh();
+  });
+  refresh(); b.append(fill, bank);
+  CUR.check = () => {
+    if (slots.some(s => !s.val)) { fb('hint', 'נשארו חללים ריקים. מלאו את כולם ואז בדקו.', 'נשארו חללים ריקים.'); return; }
+    const okArr = slots.map(s => s.ans.includes(s.val));
+    (q.pair || []).forEach(([a, c]) => { if (slots[a].val === slots[c].val) okArr[c] = false; });
+    const ok = okArr.filter(Boolean).length;
+    slots.forEach((s, i) => s.el.classList.add(okArr[i] ? 'ok' : 'no'));
+    if (ok === slots.length) { success(); return; }
+    wrong(ok + ' מתוך ' + slots.length + ' נכונים (בירוק). ' + rnd(['הלוח מהבהב באדום ומשמיע ״בוווו״ של שופט כדורגל.', 'אחד מחברי הכנסת קורא ״קריאת ביניים!״', 'כמעט. גם חוק לא עובר בקריאה הראשונה.']) + ' לחצו על חלל אדום כדי להחליף.');
+  };
+}
+/* מיון */
+function buildSort(b, q) {
+  const val = q.cards.map(() => null), box = document.createElement('div'); box.className = 'opts';
+  const rows = q.cards.map((c, i) => {
+    const r = document.createElement('div'); r.className = 'sortc';
+    r.innerHTML = '<span class="t">📁 ' + esc(c.t) + '</span>';
+    const k = document.createElement('button'); k.className = 'k'; k.textContent = '🏛 הכנסת';
+    const gg = document.createElement('button'); gg.className = 'g'; gg.textContent = '🏢 הממשלה';
+    const set = v => { if (CUR.locked) return; val[i] = v; SFX.blip(); k.classList.toggle('on', v === 'k'); gg.classList.toggle('on', v === 'g'); r.classList.remove('ok', 'no'); };
+    k.onclick = () => set('k'); gg.onclick = () => set('g');
+    r.append(k, gg); box.appendChild(r); return r;
+  });
+  b.appendChild(box);
+  CUR.check = () => {
+    if (val.some(v => !v)) { fb('hint', 'יש כרטיסים שעוד לא שובצו. בחרו מגירה לכל כרטיס.', 'יש כרטיסים שעוד לא שובצו.'); return; }
+    let ok = 0; rows.forEach((r, i) => { const y = val[i] === q.cards[i].a; ok += y; r.classList.toggle('ok', y); r.classList.toggle('no', !y); });
+    if (ok === rows.length) { success(); return; }
+    wrong(ok + ' מתוך ' + rows.length + ' במגירה הנכונה. ' + rnd(['הפקיד מחזיק את הראש בשתי ידיים.', 'מגירה אחת נתקעת ומשמיעה חריקה של ביקורת.', 'השר ממלמל: ״הפרדת רשויות... הפרדת רשויות...״']) + ' הכרטיסים האדומים במקום הלא נכון.');
+  };
+}
+/* פתוחה */
+const norm = s => String(s).replace(/[֑-ׇ]/g, '').replace(/["'״׳`]/g, '').replace(/[־\-–]/g, ' ').replace(/\s+/g, ' ');
+function buildOpen(b, q) {
+  const ta = document.createElement('textarea'); ta.placeholder = 'כתבו כאן את התשובה...'; ta.setAttribute('aria-label', 'תשובה');
+  const rub = document.createElement('div'); rub.className = 'rubric';
+  b.append(ta, rub);
+  ta.addEventListener('pointerdown', e => e.stopPropagation());
+  const evalRub = txt => {
+    const t = norm(txt);
+    return q.rubric.map(r => {
+      let ok;
+      if (r.count) ok = r.re.filter(re => re.test(t)).length >= r.count;
+      else if (r.all) ok = r.re.every(re => re.test(t));
+      else ok = r.re.some(re => re.test(t));
+      return { r, ok };
+    });
+  };
+  CUR.check = () => {
+    const txt = ta.value.trim();
+    if (txt.split(/\s+/).length < 6) { fb('hint', 'התשובה קצרה מדי. בבגרות כותבים לפחות שניים–שלושה משפטים.', 'התשובה קצרה מדי. כתבו לפחות שניים או שלושה משפטים.'); return; }
+    const res = evalRub(txt);
+    rub.innerHTML = '<b>מרכיבי התשובה:</b>' + res.map(x => '<div class="' + (x.ok ? 'y' : 'n') + '">' + (x.ok ? '✔ ' : '✘ ') + esc(x.r.label) + '</div>').join('');
+    const reqOk = res.filter(x => x.r.req).every(x => x.ok);
+    CUR.bonus = res.some(x => !x.r.req && x.ok) ? 10 : 0;
+    if (reqOk) { success(); return; }
+    const miss = res.filter(x => x.r.req && !x.ok).map(x => x.r.label.split(':')[0]).join(', ');
+    wrong('חסר בתשובה: ' + esc(miss) + '. ' + rnd(['העיתונאית מוחקת שורה ומסתכלת עליכם בציפייה.', 'כמעט! הבודק בבגרות היה נותן חלק מהנקודות. כאן רוצים את כולן.', 'ד״ר גנזך מנגב את המשקפיים: ״חסר לי משהו...״']) + ' השלימו את התשובה ובדקו שוב.');
+  };
+}
+
+/* הצלחה */
+function success(viaModel) {
+  if (!CUR || CUR.locked) return; CUR.locked = true;
+  const q = CUR.q, id = CUR.id;
+  let pts = viaModel ? 30 : puzzlePts();
+  if (!viaModel && CUR.bonus) pts += CUR.bonus;
+  const clean = !viaModel && CUR.tries === 0 && CUR.hints === 0;
+  if (clean) { ST.streak++; ST.best = Math.max(ST.best, ST.streak); } else ST.streak = 0;
+  const bonus = clean && ST.streak >= 2 ? Math.min(50, 10 * (ST.streak - 1)) : 0;
+  const total = pts + bonus;
+  const stars = viaModel ? 1 : (clean ? 3 : (pts >= 70 ? 2 : 1));
+  ST.solved[id] = { pts: total, base: Math.min(100, pts), stars, first: clean, open: q.type === 'open' && CUR.tries === 0 && !viaModel };
+  ST.score += total;
+  SFX.good(); flash(); floatPts('+' + total);
+  if (bonus) setTimeout(() => toast('🔥', 'רצף ' + ST.streak + '! בונוס +' + bonus), 500);
+  hud(); checkAch(); save();
+  $('#pzBtns').style.display = 'none'; if (!viaModel) $('#pzFb').className = 'fb';
+  const d = $('#pzDone'); d.style.display = 'block';
+  d.innerHTML = '<div class="fb on good">✅ ' + esc(q.win) + '</div>' +
+    '<div class="explain"><h4>📘 למה זו התשובה?</h4>' + esc(q.explain) + '</div>' +
+    '<p><span class="pts">+' + total + ' נקודות</span> <span class="stars">' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</span>' + (bonus ? ' <b>(כולל בונוס רצף ' + bonus + ')</b>' : '') + (CUR.bonus && !viaModel ? ' <b>(כולל בונוס 10 על המטרה)</b>' : '') + '</p>' +
+    '<button class="btn pri big" id="pzNext">המשך בהרפתקה ◀</button>';
+  narrate(q.win);
+  $('#pzNext').onclick = () => { SFX.blip(); closePuzzle(); afterSolve(id); };
+  setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+}
+function afterSolve(id) {
+  objective();
+  if (id === 'q1' && solved('q2')) giveTag();
+  else if (id === 'q1') say([['השומר ששון', 'סיסמה נכונה! אבל הרוח בלגנה את לוח התערוכה שבאמצע הרחבה. סדרו אותו, ואתן לכם תג מבקר.']], () => objective());
+  else if (id === 'q2') { if (solved('q1')) giveTag(); else say([['', 'הלוח מסודר. עכשיו – לשומר ששון, ליד המחסום.']]); }
+  else if (['q3', 'q4', 'q5', 'q6'].includes(id) && ['q3', 'q4', 'q5', 'q6'].every(solved) && !has('stampK'))
+    say([['יושב ראש הכנסת', 'הכנסת מודה לכם על עזרתכם! קבלו את חותמת הכנסת. היציאה לקריית הממשלה – משמאל.']], () => { addItem('stampK'); objective(); });
+  else if (['q7', 'q8', 'q9'].includes(id) && ['q7', 'q8', 'q9'].every(solved) && !has('stampG'))
+    say([['השר לענייני תיקים', 'הממשלה החליטה לתת לכם את חותמת הממשלה! ואני, כמובן, נושא באחריות משותפת להחלטה. אפילו מתלהב ממנה.'], ['השר לענייני תיקים', 'בית המשפט העליון נמצא משמאל. ותגידו לשופטת שאני ממש, אבל ממש, מכבד את אי־התלות שלה.']], () => { addItem('stampG'); objective(); });
+  else if (['q10', 'q11'].includes(id) && ['q10', 'q11'].every(solved) && !has('stampC'))
+    say([['כבוד השופטת צדקיה', 'בית המשפט מעניק לכם את חותמת בית המשפט העליון. הארכיון – משמאל.'], ['כבוד השופטת צדקיה', 'ואגב, ראיתי ספרייה שמישהו שכח בה משקפיים. ככה לפחות נראה מכאן.']], () => { addItem('stampC'); objective(); });
+}
+function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+function floatPts(t) { const f = $('#floatPts'); f.textContent = t; f.style.left = '50%'; f.style.top = '40%'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+
+/* =====================================================================
+   HUD, הישגים, הודעות
+   ===================================================================== */
+function hud() {
+  $('#score').textContent = '🏆 ' + ST.score;
+  $('#streak').textContent = '🔥 ' + ST.streak;
+  const n = Object.keys(ST.solved).length;
+  $('#progFill').style.width = (n / 12 * 100) + '%';
+  $('#progTxt').textContent = n + '/12 חידות';
+}
+function toast(icon, txt) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = '<span class="i">' + icon + '</span><span>' + esc(txt) + '</span>'; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3700); }
+const ACH = [
+  { id: 'first', i: '🌱', t: 'צעד ראשון', d: 'פתרתם חידה ראשונה', f: () => Object.keys(ST.solved).length >= 1 },
+  { id: 'streak3', i: '🔥', t: 'בוערים', d: 'רצף של 3 חידות בניסיון ראשון', f: () => ST.best >= 3 },
+  { id: 'streak6', i: '☄️', t: 'כוכב שביט', d: 'רצף של 6 חידות בניסיון ראשון', f: () => ST.best >= 6 },
+  { id: 'knesset', i: '🏛', t: 'חבר כנסת של כבוד', d: 'קיבלתם את חותמת הכנסת', f: () => has('stampK') },
+  { id: 'gov', i: '🏢', t: 'שר בלי תיק', d: 'קיבלתם את חותמת הממשלה', f: () => has('stampG') },
+  { id: 'court', i: '⚖️', t: 'עוזר משפטי', d: 'קיבלתם את חותמת בית המשפט העליון', f: () => has('stampC') },
+  { id: 'writer', i: '✍️', t: 'מנסחים מבריקים', d: 'שאלה פתוחה נכונה בניסיון הראשון', f: () => Object.values(ST.solved).some(s => s.open) },
+  { id: 'curious', i: '🔍', t: 'סקרנים', d: 'הסתכלתם על 12 דברים שונים', f: () => ST.looked.length >= 12 },
+  { id: 'pigeon', i: '🐦', t: 'חברים של יונה', d: 'דיברתם עם פרופ׳ יונה 3 פעמים', f: () => ST.pigeon >= 3 },
+  { id: 'coffee', i: '☕', t: 'שליחי קפה', d: 'העירו את הפקיד הישן', f: () => !!ST.flags.clerkAwake },
+  { id: 'nohint', i: '🧠', t: 'בלי עזרה', d: 'סיימתם את המשחק בלי אף רמז', f: () => ST.done && ST.hintsUsed === 0 },
+  { id: 'perfect', i: '👑', t: 'מושלם', d: 'כל 12 החידות בניסיון ראשון', f: () => Object.keys(ST.solved).length === 12 && Object.values(ST.solved).every(s => s.first) },
+  { id: 'done', i: '📜', t: 'שומרי המגילה', d: 'החזרתם את מגילת העצמאות', f: () => ST.done }
+];
+function checkAch() {
+  ACH.forEach(a => { if (!ST.ach.includes(a.id) && a.f()) { ST.ach.push(a.id); setTimeout(() => { SFX.ach(); toast(a.i, 'הישג חדש: ' + a.t); }, 300); } });
+}
+function showAch() {
+  modal('🏅 הישגים (' + ST.ach.length + '/' + ACH.length + ')', '<div class="achList">' + ACH.map(a => '<div class="ach ' + (ST.ach.includes(a.id) ? '' : 'lock') + '"><span class="i">' + a.i + '</span><span><b>' + a.t + '</b><small>' + a.d + '</small></span></div>').join('') + '</div>' +
+    '<div class="note">ניקוד: כל חידה שווה עד 100 נקודות. כל רמז מוריד 25, כל טעות מורידה 15 (מינימום 30). חידה שנפתרה בניסיון ראשון בלי רמז מאריכה את הרצף 🔥 ומוסיפה בונוס.</div>');
+}
+function modal(title, html) { $('#gmTitle').textContent = title; $('#gmBody').innerHTML = html; $('#gm').classList.add('on'); }
+$('#gmClose').onclick = () => { $('#gm').classList.remove('on'); stopNarration(); };
+
+/* =====================================================================
+   הגדרות קריינות
+   ===================================================================== */
+function showSettings() {
+  const k = store.getItem(LS_KEY) || '', v = store.getItem(LS_VOICE) || 'Kore';
+  modal('🗣 הגדרות קריינות',
+    '<p>קריינות איכותית בעברית דרך Gemini TTS של Google. בלי מפתח המשחק משתמש בקול המובנה של הדפדפן.</p>' +
+    '<label class="f" for="kIn">מפתח API של Gemini</label><input type="password" id="kIn" autocomplete="off" placeholder="AIza..." value="' + esc(k) + '">' +
+    '<label class="f" for="vIn">קול</label><select id="vIn">' + [['Kore', 'Kore – נשי, ברור'], ['Aoede', 'Aoede – נשי, קליל'], ['Charon', 'Charon – גברי, עמוק'], ['Puck', 'Puck – גברי, שובב'], ['Fenrir', 'Fenrir – גברי, דרמטי']].map(o => '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+    '<div class="btns"><button class="btn pri" id="kSave">💾 שמירה</button><button class="btn" id="kTest">🔊 בדיקה</button><button class="btn" id="kDel">🗑 מחיקת המפתח</button></div>' +
+    '<div class="note" id="kMsg">🔒 המפתח נשמר רק בדפדפן הזה (localStorage), ונשלח רק ל־Google לצורך הקראה. הוא לא נשמר בקוד ולא נשלח לשום מקום אחר. מפתח חינמי אפשר ליצור ב־Google AI Studio.</div>');
+  $('#kSave').onclick = () => { const val = $('#kIn').value.trim(); if (val) store.setItem(LS_KEY, val); else store.removeItem(LS_KEY); store.setItem(LS_VOICE, $('#vIn').value); ttsModel = null; $('#kMsg').textContent = '✔ נשמר.'; };
+  $('#kDel').onclick = () => { store.removeItem(LS_KEY); $('#kIn').value = ''; ttsCache.clear(); $('#kMsg').textContent = '✔ המפתח נמחק. הקריינות תשתמש בקול הדפדפן.'; };
+  $('#kTest').onclick = async () => {
+    initAudio(); $('#kSave').onclick(); $('#kMsg').textContent = '...בודק';
+    try { await geminiAudio('שלום! אני הקריין של המגילה האבודה.'); $('#kMsg').textContent = '✔ Gemini עובד!'; narrate('שלום! אני הקריין של המגילה האבודה.', false); }
+    catch (e) { $('#kMsg').textContent = '✘ Gemini לא הגיב (' + e.message + '). המשחק ימשיך עם קול הדפדפן.'; narrate('שלום! זה הקול של הדפדפן.', false); }
+  };
+}
+$('#bSet').onclick = $('#bSet2').onclick = () => { initAudio(); showSettings(); };
+$('#bMute').onclick = () => { initAudio(); setMuted(!muted); };
+$('#bVoice').onclick = () => { initAudio(); setNarr(!narrOn); };
+$('#bHint').onclick = () => { initAudio(); if (mode === 'play' || mode === 'puzzle') showHintBook(); };
+$('#bAch').onclick = () => { initAudio(); showAch(); };
+
+/* =====================================================================
+   פתיחה, סיום
+   ===================================================================== */
+const titleScene = { id: 'title', bg: bgTitle, hot: [], floor: [150, 194] };
+let fireworks = [];
+function startNew() {
+  initAudio(); ST = freshState(); save(); renderBag(); hud();
+  $('#title').style.display = 'none';
+  mode = 'cut'; curScene = SCENES[4]; player.hidden = true; playTune('title'); $('#objective').textContent = '🎬 פתיחה – לחצו על המסך או על חלון הטקסט כדי להמשיך';
+  say([['', 'ירושלים, ערב יום העצמאות. בארכיון המדינה שמורה מגילת העצמאות המקורית – המסמך שבו הוכרז על הקמת מדינת ישראל.'],
+    ['ד״ר גנזך', 'אוי ואבוי! הכספת ננעלה! המנעול דורש שלוש חותמות: של הכנסת, של הממשלה ושל בית המשפט העליון.'],
+    ['ד״ר גנזך', 'ובלי המשקפיים אני לא רואה אפילו את האף שלי. אתם שם, עם התיק! הביאו לי את החותמות לפני הטקס!'],
+    ['', 'וכך יצאתם לדרך: מרחבת המנורה, מול הכנסת. לחצו על המסך כדי ללכת, ועל דמויות וחפצים כדי לבחור פעולה.']],
+    () => { player.hidden = false; mode = 'play'; goScene(0, true); setTimeout(() => say([['', 'רחבת המנורה. מולכם מנורת הכנסת, ומשמאל – השומר ששון ליד המחסום. התחילו בשיחה איתו.']]), 500); });
+}
+function continueGame() {
+  initAudio(); const s = load(); if (!s) return startNew();
+  ST = s; renderBag(); hud();
+  $('#title').style.display = 'none'; mode = 'play';
+  curScene = SCENES[ST.scene]; player.hidden = false; player.x = player.tx = ST.x || curScene.entry[0]; player.y = player.ty = ST.y || curScene.entry[1];
+  playTune(curScene.tune[0], curScene.tune[1]); objective();
+  say([['', 'ברוכים השבים! ' + objectiveText()]]);
+}
+$('#bNew').onclick = () => { if (load() && Object.keys(load().solved).length && !confirmNew()) return; startNew(); };
+function confirmNew() { return window.confirm('להתחיל משחק חדש? ההתקדמות הקודמת תימחק.'); }
+$('#bCont').onclick = continueGame;
+
+function rankOf(pct) {
+  if (pct >= 92) return ['⚖️', 'נשיא/ת בית המשפט העליון'];
+  if (pct >= 80) return ['🏛', 'ראש/ת הממשלה'];
+  if (pct >= 65) return ['📜', 'שר/ה בממשלה'];
+  if (pct >= 50) return ['🎙', 'חבר/ת כנסת'];
+  return ['🎫', 'מבקר/ת נלהב/ת בכנסת'];
+}
+function endGame() {
+  ST.done = true; checkAch(); save(); objective();
+  mode = 'cut'; curScene = titleScene; player.hidden = true; playTune('finale');
+  fireworks = []; let n = 0; const fw = setInterval(() => { spawnFirework(); if (++n > 16) clearInterval(fw); }, 450);
+  say([['', 'ובערב, מעל ירושלים, נדלקים זיקוקי יום העצמאות. המגילה בטוחה – בזכותכם!']], () => showSummary());
+}
+function spawnFirework() {
+  const x = 40 + Math.random() * 240, y = 30 + Math.random() * 60, col = rnd(['#ff5555', '#ffff55', '#55ffff', '#55ff55', '#ff55ff', '#ffffff', '#5577ff']);
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, s = 25 + Math.random() * 25; fireworks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.4, col }); }
+  SFX.boom();
+}
+function showSummary() {
+  const pct = Math.round(PZ_ORDER.reduce((a, id) => a + (ST.solved[id] ? (ST.solved[id].base || Math.min(100, ST.solved[id].pts)) : 0), 0) / 12);
+  const [ri, rt] = rankOf(pct); const mins = Math.max(1, Math.round((Date.now() - ST.t0) / 60000));
+  const rows = PZ_ORDER.map(id => { const s = ST.solved[id] || { pts: 0, stars: 0 }; return '<tr><td>' + Q[id].n + '</td><td>' + esc(Q[id].label) + '</td><td>' + esc(Q[id].who) + '</td><td>' + s.pts + '</td><td style="color:#cc8800">' + '★'.repeat(s.stars) + '☆'.repeat(3 - s.stars) + '</td></tr>'; }).join('');
+  SFX.fanfare();
+  modal('📜 סוף ההרפתקה – המגילה ניצלה!',
+    '<div class="rank">' + ri + ' הדרגה שלכם: ' + rt + '</div>' +
+    '<p style="text-align:center;font-size:20px"><b>ניקוד: ' + ST.score + '</b> (כולל בונוסים) · דיוק: ' + pct + '% · רצף שיא: ' + ST.best + ' 🔥 · רמזים: ' + ST.hintsUsed + ' · זמן: כ־' + mins + ' דק׳</p>' +
+    '<table class="sum"><tr><th>#</th><th>סוג</th><th>חידה</th><th>נקודות</th><th>כוכבים</th></tr>' + rows + '</table>' +
+    '<h3>🏅 הישגים (' + ST.ach.length + '/' + ACH.length + ')</h3><div class="achList">' + ACH.map(a => '<div class="ach ' + (ST.ach.includes(a.id) ? '' : 'lock') + '"><span class="i">' + a.i + '</span><span><b>' + a.t + '</b><small>' + a.d + '</small></span></div>').join('') + '</div>' +
+    '<div class="btns" style="justify-content:center"><button class="btn pri big" id="again">🔄 לשחק שוב</button></div>' +
+    '<p style="text-align:center;margin:8px 0 0"><b>נוצר על ידי אורן בכר</b><br><small>המשחק לא אוסף מידע. הניקוד נשמר רק בדפדפן שלכם.</small></p>');
+  narrate('כל הכבוד! צברתם ' + ST.score + ' נקודות, והדרגה שלכם: ' + rt + '.');
+  $('#again').onclick = () => { $('#gm').classList.remove('on'); store.removeItem(LS_SAVE); startNew(); };
+}
+
+/* =====================================================================
+   לולאת הציור
+   ===================================================================== */
+const bgCache = new Map();
+function bgOf(sc) { if (!bgCache.has(sc.id)) { const [c, x] = mkCanvas(W, H); sc.bg(x); bgCache.set(sc.id, c); } return bgCache.get(sc.id); }
+let lastT = performance.now();
+const titleStars = Array.from({ length: 60 }, (_, i) => [(i * 53) % 320, (i * 29) % 110, (i % 5) / 5]);
+function frame(now) {
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; tNow = now / 1000;
+  const sc = (mode === 'title') ? titleScene : curScene;
+  g.drawImage(bgOf(sc), 0, 0);
+  if (sc === titleScene) {
+    titleStars.forEach(([x, y, p]) => { if (Math.sin(tNow * 2 + p * 9) > -.3) px(g, x, y, 1, 1, Math.sin(tNow * 3 + p * 7) > .6 ? '#ffffff' : '#8888cc'); });
+    const sx = (tNow * 60) % 700 - 100; if (sx < 320) { line(g, sx, 20 + sx * .1, sx - 12, 18 + sx * .1, '#ffffcc'); }
+    for (let i = 0; i < 6; i++) px(g, 40 + i * 50, 134 + (i * 7) % 10, 2, 2, Math.sin(tNow * 2 + i) > 0 ? '#ffcc55' : '#aa7722');
+    fireworks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * dt; p.life -= dt; if (p.life > 0) px(g, p.x, p.y, p.life > .5 ? 2 : 1, p.life > .5 ? 2 : 1, p.col); });
+    fireworks = fireworks.filter(p => p.life > 0);
+  } else {
+    if (sc.draw) sc.draw(g, tNow);
+    // הליכה
+    if (player.walking) {
+      const dx = player.tx - player.x, dy = player.ty - player.y, d = Math.hypot(dx, dy), sp = 62 * dt;
+      if (Math.abs(dx) > .5) player.dir = dx > 0 ? 1 : -1;
+      if (d <= sp) { player.x = player.tx; player.y = player.ty; player.walking = false; ST.x = player.x; ST.y = player.y; const cb = player.onArrive; player.onArrive = null; if (cb) cb(); }
+      else { player.x += dx / d * sp; player.y += dy / d * sp; }
+    }
+    const sprites = [];
+    sc.hot.forEach(h => { if (h.npc && h.npc !== 'journalist' && h.npc !== 'judge') sprites.push({ y: h.y, f: () => drawNpc(h) }); });
+    if (!player.hidden) sprites.push({ y: player.y, f: () => person(g, player.x, player.y, NPC.player.o, tNow, player.walking, player.dir, blinkNow('player')) });
+    sc.hot.forEach(h => { if (h.npc === 'journalist' || h.npc === 'judge') drawNpc(h); });
+    if (sc.fg) sc.fg(g);
+    sprites.sort((a, b) => a.y - b.y).forEach(s => s.f());
+    // סימון חפץ במעבר עכבר
+    if (hover && !hover.exit && mode === 'play') { const r = npcRect(hover); g.strokeStyle = 'rgba(255,255,85,.8)'; g.lineWidth = 1; g.strokeRect(Math.round(r.x) - .5, Math.round(r.y) - .5, Math.round(r.w) + 1, Math.round(r.h) + 1); }
+    // חץ יציאה
+    if (sc.exit && mode === 'play') { const ok = sc.exit.ok(), bob = Math.floor(tNow * 3) % 2; const col = ok ? '#55ff55' : '#ff5555';
+      px(g, 4 - bob, 170, 2, 1, col); px(g, 5 - bob, 169, 2, 3, col); px(g, 6 - bob, 168, 2, 5, col); px(g, 8 - bob, 169, 6, 3, col); }
+  }
+  requestAnimationFrame(frame);
+}
+function blinkNow(k) { if (!blinkAt[k]) blinkAt[k] = tNow + 2 + Math.random() * 4; if (tNow > blinkAt[k] + .14) blinkAt[k] = tNow + 2 + Math.random() * 4; return tNow > blinkAt[k]; }
+function drawNpc(h) {
+  const o = NPC[h.npc].o;
+  let dir = h.dir;
+  if (!player.hidden && Math.abs(player.x - h.x) < 90 && h.npc !== 'clerk') dir = player.x > h.x ? 1 : -1;
+  if (h.npc === 'clerk' && !ST.flags.clerkAwake) { person(g, h.x, h.y, Object.assign({}, o), 0, false, -1, true); return; }
+  person(g, h.x, h.y, Object.assign({ idleBob: h.npc === 'mk' || h.npc === 'minister' }, o), tNow, false, dir, blinkNow(h.id));
+}
+
+/* =====================================================================
+   התאמת גודל – פיקסלים חדים
+   ===================================================================== */
+function fit() {
+  const avW = Math.min(window.innerWidth - 14, 1090);
+  const other = $('#hud').offsetHeight + $('#objective').offsetHeight + $('#dlg').offsetHeight + $('#bag').offsetHeight + 34;
+  const avH = Math.max(160, window.innerHeight - other);
+  let s = Math.min(avW / W, avH / H);
+  if (s >= 2) { const fl = Math.floor(s); if (fl / s > .85) s = fl; }
+  cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+}
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', () => setTimeout(fit, 200));
+document.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && mode !== 'puzzle' && !$('#gm').classList.contains('on') && dlgBusy()) { e.preventDefault(); advanceDialog(); } if (e.key === 'Escape') hideVerbs(); });
+
+/* =====================================================================
+   אתחול
+   ===================================================================== */
+(function boot() {
+  setMuted(muted); setNarr(narrOn);
+  const s = load(); if (s && !s.done && Object.keys(s.solved).length + s.inv.length > 1) $('#bCont').style.display = '';
+  renderBag(); hud();
+  $('#objective').textContent = '🎯 לחצו ״משחק חדש״ כדי להתחיל';
+  $('#dlgTxt').textContent = 'ברוכים הבאים להרפתקה! לחצו ״משחק חדש״. מומלץ להפעיל צליל 🔊';
+  playTune('title');
+  document.addEventListener('pointerdown', () => { initAudio(); }, { once: true });
+  fit(); setTimeout(fit, 100);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
